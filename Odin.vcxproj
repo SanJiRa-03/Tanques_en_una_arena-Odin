@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Cuatro configuraciones: {Debug, Release} x {Client, Server}.
+       "Client" y "Server" definen la macro CLIENT o SERVER (ver NetDefine mas abajo) para poder
+       separar con #ifdef el codigo que solo existe en uno de los dos ejecutables. -->
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug Client|x64">
+      <Configuration>Debug Client</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug Server|x64">
+      <Configuration>Debug Server</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Client|x64">
+      <Configuration>Release Client</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release Server|x64">
+      <Configuration>Release Server</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{A73F6FF0-0B5F-4C22-8399-A3320175BE74}</ProjectGuid>
+    <RootNamespace>Odin</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <!-- Desactiva la integracion global de vcpkg: SFML ya viene dentro del proyecto (ThirdParty),
+         y asi vcpkg no anade por su cuenta las librerias DLL de la carpeta instalada. -->
+    <VcpkgEnabled>false</VcpkgEnabled>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Client|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug Server|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Client|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release Server|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <!-- SFML 3 enlazado de forma ESTATICA, incluido en el proyecto (cabeceras y .lib). -->
+    <SfmlRoot>$(ProjectDir)ThirdParty\SFML\</SfmlRoot>
+    <!-- Carpeta de librerias de SFML segun Debug/Release. -->
+    <SfmlConfig Condition="$(Configuration.StartsWith('Debug'))">Debug</SfmlConfig>
+    <SfmlConfig Condition="$(Configuration.StartsWith('Release'))">Release</SfmlConfig>
+    <!-- Macro que identifica el ejecutable: SERVER o CLIENT (se anade a PreprocessorDefinitions).
+         Y nombre del .exe resultante: OdinServer.exe / OdinClient.exe. -->
+    <NetDefine Condition="$(Configuration.EndsWith('Server'))">SERVER</NetDefine>
+    <NetDefine Condition="$(Configuration.EndsWith('Client'))">CLIENT</NetDefine>
+    <TargetName Condition="$(Configuration.EndsWith('Server'))">OdinServer</TargetName>
+    <TargetName Condition="$(Configuration.EndsWith('Client'))">OdinClient</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="$(Configuration.StartsWith('Debug'))">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <Optimization>Disabled</Optimization>
+      <!-- WIN32_LEAN_AND_MEAN: winsock2.h no arrastra el antiguo winsock.h. NOMINMAX: windows.h no define
+           las macros min/max, que romperian std::min / std::max. -->
+      <PreprocessorDefinitions>_DEBUG;SFML_STATIC;WIN32_LEAN_AND_MEAN;NOMINMAX;$(NetDefine);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(SfmlRoot)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalLibraryDirectories>$(SfmlRoot)lib\$(SfmlConfig);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <!-- SFML estatico (-s) + sus dependencias (freetype, png, zlib, bz2, brotli) + librerias del sistema.
+           ws2_32 = Winsock 2 (sockets de Windows) para la capa de red. -->
+      <AdditionalDependencies>sfml-graphics-s-d.lib;sfml-window-s-d.lib;sfml-system-s-d.lib;freetyped.lib;libpng16d.lib;zsd.lib;bz2d.lib;brotlidec.lib;brotlicommon.lib;opengl32.lib;winmm.lib;gdi32.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="$(Configuration.StartsWith('Release'))">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>NDEBUG;SFML_STATIC;WIN32_LEAN_AND_MEAN;NOMINMAX;$(NetDefine);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(SfmlRoot)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalLibraryDirectories>$(SfmlRoot)lib\$(SfmlConfig);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>sfml-graphics-s.lib;sfml-window-s.lib;sfml-system-s.lib;freetype.lib;libpng16.lib;zs.lib;bz2.lib;brotlidec.lib;brotlicommon.lib;opengl32.lib;winmm.lib;gdi32.lib;ws2_32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Actors\PlayerController.cpp" />
+    <ClCompile Include="Actors\Proyectiles.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="Core\Kernel.cpp" />
+    <ClCompile Include="Core\GameTime.cpp" />
+    <ClCompile Include="Core\GameMode.cpp" />
+    <ClCompile Include="Core\InputManager.cpp" />
+    <ClCompile Include="Core\Scene.cpp" />
+    <ClCompile Include="Core\Actor.cpp" />
+    <ClCompile Include="Core\Transform.cpp" />
+    <ClCompile Include="Core\Vector2.cpp" />
+    <ClCompile Include="Core\Net\NetBuffer.cpp" />
+    <ClCompile Include="Core\Net\NetDriver.cpp" />
+    <ClCompile Include="Core\Net\Sockets\SocketTypes.cpp" />
+    <ClCompile Include="Core\Net\Sockets\SocketSubsystem.cpp" />
+    <ClCompile Include="Core\Net\Sockets\UdpSocket.cpp" />
+    <ClCompile Include="Core\Net\Sockets\TcpSocket.cpp" />
+    <ClCompile Include="Components\Component.cpp" />
+    <ClCompile Include="Components\TransformComponent.cpp" />
+    <ClCompile Include="Components\RectangleRenderComponent.cpp" />
+    <ClCompile Include="Components\CircleRenderComponent.cpp" />
+    <ClCompile Include="Actors\Cube.cpp" />
+    <ClCompile Include="Actors\Character.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Actors\Proyectiles.h" />
+    <ClInclude Include="Core\Kernel.h" />
+    <ClInclude Include="Core\GameTime.h" />
+    <ClInclude Include="Core\GameMode.h" />
+    <ClInclude Include="Core\InputManager.h" />
+    <ClInclude Include="Core\Scene.h" />
+    <ClInclude Include="Core\Actor.h" />
+    <ClInclude Include="Core\Transform.h" />
+    <ClInclude Include="Core\Vector2.h" />
+    <ClInclude Include="Core\Net\NetConfig.h" />
+    <ClInclude Include="Core\Net\NetTypes.h" />
+    <ClInclude Include="Core\Net\NetProtocol.h" />
+    <ClInclude Include="Core\Net\NetBuffer.h" />
+    <ClInclude Include="Core\Net\ConcurrentQueue.h" />
+    <ClInclude Include="Core\Net\NetDriver.h" />
+    <ClInclude Include="Core\Net\Sockets\SocketTypes.h" />
+    <ClInclude Include="Core\Net\Sockets\SocketInternal.h" />
+    <ClInclude Include="Core\Net\Sockets\SocketSubsystem.h" />
+    <ClInclude Include="Core\Net\Sockets\UdpSocket.h" />
+    <ClInclude Include="Core\Net\Sockets\TcpSocket.h" />
+    <ClInclude Include="Components\Component.h" />
+    <ClInclude Include="Components\TransformComponent.h" />
+    <ClInclude Include="Components\RenderComponent.h" />
+    <ClInclude Include="Components\RectangleRenderComponent.h" />
+    <ClInclude Include="Components\CircleRenderComponent.h" />
+    <ClInclude Include="Actors\Cube.h" />
+    <ClInclude Include="Actors\Character.h" />
+    <ClInclude Include="Actors\PlayerController.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets" />
+</Project>

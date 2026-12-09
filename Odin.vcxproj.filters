@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Core">
+      <UniqueIdentifier>{F28FC707-8BDB-4319-A938-D221B011D60B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\Net">
+      <UniqueIdentifier>{5D3A0C61-7B2E-4F0A-9C58-1E6B2A7D4F10}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\Net\Sockets">
+      <UniqueIdentifier>{A9C41E02-3D75-4B86-8E1F-62C0B9D35A27}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Actors">
+      <UniqueIdentifier>{1EF0DF7A-E15B-4F53-8FAF-29DFA62815DE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Components">
+      <UniqueIdentifier>{BF94313D-101E-4E46-9B4D-C8936DE879B9}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="Core\Kernel.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\GameTime.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\GameMode.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\InputManager.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Scene.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Actor.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Transform.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Vector2.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Net\NetBuffer.cpp">
+      <Filter>Core\Net</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Net\NetDriver.cpp">
+      <Filter>Core\Net</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Net\Sockets\SocketTypes.cpp">
+      <Filter>Core\Net\Sockets</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Net\Sockets\SocketSubsystem.cpp">
+      <Filter>Core\Net\Sockets</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Net\Sockets\UdpSocket.cpp">
+      <Filter>Core\Net\Sockets</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Net\Sockets\TcpSocket.cpp">
+      <Filter>Core\Net\Sockets</Filter>
+    </ClCompile>
+    <ClCompile Include="Components\Component.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="Components\TransformComponent.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="Components\RectangleRenderComponent.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="Components\CircleRenderComponent.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="Actors\Cube.cpp">
+      <Filter>Actors</Filter>
+    </ClCompile>
+    <ClCompile Include="Actors\Character.cpp">
+      <Filter>Actors</Filter>
+    </ClCompile>
+    <ClCompile Include="Actors\PlayerController.cpp">
+      <Filter>Actors</Filter>
+    </ClCompile>
+    <ClCompile Include="Actors\Proyectiles.cpp">
+      <Filter>Actors</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Core\Kernel.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\GameTime.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\GameMode.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\InputManager.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Scene.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Actor.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Transform.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Vector2.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Net\NetConfig.h">
+      <Filter>Core\Net</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Net\NetTypes.h">
+      <Filter>Core\Net</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Net\NetProtocol.h">
+      <Filter>Core\Net</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Net\NetBuffer.h">
+      <Filter>Core\Net</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Net\ConcurrentQueue.h">
+      <Filter>Core\Net</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Net\NetDriver.h">
+      <Filter>Core\Net</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Net\Sockets\SocketTypes.h">
+      <Filter>Core\Net\Sockets</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Net\Sockets\SocketInternal.h">
+      <Filter>Core\Net\Sockets</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Net\Sockets\SocketSubsystem.h">
+      <Filter>Core\Net\Sockets</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Net\Sockets\UdpSocket.h">
+      <Filter>Core\Net\Sockets</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Net\Sockets\TcpSocket.h">
+      <Filter>Core\Net\Sockets</Filter>
+    </ClInclude>
+    <ClInclude Include="Components\Component.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Components\TransformComponent.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Components\RenderComponent.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Components\RectangleRenderComponent.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Components\CircleRenderComponent.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Actors\Cube.h">
+      <Filter>Actors</Filter>
+    </ClInclude>
+    <ClInclude Include="Actors\Character.h">
+      <Filter>Actors</Filter>
+    </ClInclude>
+    <ClInclude Include="Actors\PlayerController.h">
+      <Filter>Actors</Filter>
+    </ClInclude>
+    <ClInclude Include="Actors\Proyectiles.h">
+      <Filter>Actors</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
