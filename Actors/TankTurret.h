@@ -5,21 +5,18 @@
 
 namespace Engine
 {
-    // ACTOR PROPIO: el canon del tanque. Es HIJO del tanque (jerarquia, R9): su posicion es
-    // RELATIVA al tanque, asi que cuando el tanque se mueve el canon le sigue solo, sin codigo.
-    //
-    // Solo es visual (no replicado): cada maquina lo orienta segun la direccion de apuntado
-    // que conoce del tanque (ver Tank::SetAimDirection).
+    //[CAMBIO TANQUES] Actor propio: el cañón del tanque. Es hijo del tanque (R9), así que va donde va el tanque sin hacer nada.
+    //Solo es visual y no se replica: cada máquina lo gira según la dirección que conoce del tanque (ver Tank::SetAimDirection).
     class TankTurret : public Actor
     {
     public:
-        // "explicit": constructor que se puede llamar con UN solo argumento.
+        //explicit porque se puede llamar con un solo argumento.
         explicit TankTurret(float InTankRadius);
 
-        // Coloca el canon en el borde del tanque, mirando hacia Direction (unitaria).
+        //Pone el cañón en el borde del tanque mirando hacia Direction (tiene que ser unitaria).
         void PointAt(const Vector2& Direction);
 
     private:
-        float TankRadius;
+        float TankRadius; //Lo guardo por valor porque es un float y lo uso cada vez que el cañón gira.
     };
 }

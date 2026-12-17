@@ -1,6 +1,6 @@
 #include "Components/ColliderComponent.h"
-#include "Core/Actor.h"     // GetOwner().GetWorldPosition()
-#include "Core/Collision.h" // Las cuentas de colision viven alli, en un solo sitio.
+#include "Core/Actor.h" //Para GetOwner().GetWorldPosition().
+#include "Core/Collision.h" //Las cuentas de colisión las tengo todas allí.
 
 namespace Engine
 {
@@ -14,7 +14,7 @@ namespace Engine
     ColliderComponent::ColliderComponent(Actor& InOwner, const Vector2& InSize)
         : Component(InOwner)
         , Shape(ColliderShape::Box)
-        , HalfSize(InSize / 2.0f) // Guardamos la MITAD: es lo que usan las formulas.
+        , HalfSize(InSize / 2.0f) //Guardo la mitad, que es lo que usan las fórmulas de Collision.
     {
     }
 
@@ -35,7 +35,7 @@ namespace Engine
 
     Vector2 ColliderComponent::GetCenter() const
     {
-        return GetOwner().GetWorldPosition();
+        return GetOwner().GetWorldPosition(); //Posición de mundo y no local, porque las paredes son hijas de la Arena y su posición local es relativa a ella.
     }
 
     bool ColliderComponent::Overlaps(const ColliderComponent& Other) const
@@ -43,6 +43,7 @@ namespace Engine
         const bool bThisIsCircle = (Shape == ColliderShape::Circle);
         const bool bOtherIsCircle = (Other.Shape == ColliderShape::Circle);
 
+        //Miro qué forma tiene cada uno para llamar a la función que toca. En el caso mixto paso siempre el círculo primero.
         if (bThisIsCircle && bOtherIsCircle)
         {
             return CirclesOverlap(GetCenter(), Radius, Other.GetCenter(), Other.Radius);
@@ -56,7 +57,7 @@ namespace Engine
             return CircleOverlapsBox(Other.GetCenter(), Other.Radius, GetCenter(), HalfSize);
         }
 
-        // Caja contra caja: en este juego las paredes nunca se mueven, asi que no hace falta.
+        //Caja contra caja. Como en este juego las paredes nunca se mueven, no hace falta.
         return false;
     }
 }

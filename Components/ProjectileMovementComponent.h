@@ -7,29 +7,23 @@ namespace Engine
 {
     class Arena;
 
-    // COMPONENTE PROPIO 4 (con Tick): mueve una bala en linea recta y la hace REBOTAR en las
-    // paredes de la arena. Es el "giro" del juego: se puede disparar a banda, como en el billar.
-    //
-    // Solo se le anade a los proyectiles del SERVIDOR (autoridad): el servidor decide por donde
-    // va cada bala y cuando rebota. Los clientes no simulan nada, solo ven las posiciones que
-    // llegan por WorldState (y las suavizan con ReplicatedMovementComponent).
-    //
-    // Este componente NO destruye la bala: solo marca bExpired. Destruir un actor dentro de un
-    // Tick romperia el recorrido del arbol (se borraria un elemento del vector que se esta
-    // recorriendo). Quien la destruye es el GameMode, DESPUES del Tick de la escena.
+    //[CAMBIO TANQUES] Componente propio con Tick: mueve la bala en línea recta y la hace rebotar en las paredes. Es el giro del juego, poder disparar a banda como en el billar.
+    //Solo lo tienen las balas del servidor, porque el servidor decide por dónde va cada bala. Los clientes no simulan nada, solo ven las posiciones del WorldState.
+    //No destruye la bala, solo marca bExpired. Si la destruyera dentro del Tick se borraría un hijo del vector que se está recorriendo (el aviso del apartado 4.3 del enunciado).
+    //La destruye el GameMode después del Tick de la escena.
     class ProjectileMovementComponent : public Component
     {
     public:
         ProjectileMovementComponent(Actor& InOwner, const Arena& InArena, const Vector2& InVelocity, float InRadius);
 
+        //Al tener su propio Tick, HasCustomTick<ProjectileMovementComponent> es true y el Actor lo llama cada frame.
         void Tick(float DeltaTime) override;
 
         int GetBounceCount() const;
         bool IsExpired() const;
 
     private:
-        // REFERENCIA: la arena existe siempre durante toda la partida y nunca cambia
-        // (igual que Component::Owner). Es const: la bala solo CONSULTA las paredes.
+        //Referencia porque la arena existe toda la partida y no cambia (como Component::Owner). const porque la bala solo mira las paredes.
         const Arena& GameArena;
         Vector2 Velocity;
         float Radius;

@@ -15,13 +15,13 @@ namespace Engine
 
     void ProjectileMovementComponent::Tick(float DeltaTime)
     {
-        // Seguridad extra: solo la autoridad (servidor) mueve las balas.
+        //Por si acaso: solo el servidor mueve las balas, aunque este componente solo se le pone allí.
         if (bExpired || GetOwner().GetNetRole() != NetRole::Authority)
         {
             return;
         }
 
-        // Caducidad por tiempo (por si una bala quedara atrapada rebotando).
+        //Si una bala se queda rebotando mucho tiempo la quito. Es un temporizador con DeltaTime.
         TimeAlive += DeltaTime;
         if (TimeAlive >= GameRules::ProjectileLifetime)
         {
@@ -29,17 +29,17 @@ namespace Engine
             return;
         }
 
-        // 1) Avanzar: posicion += velocidad * tiempo (independiente de los FPS).
+        //1) Avanza: posición += velocidad * tiempo del frame, igual que el PlayerController mueve al jugador.
         Vector2 Position = GetOwner().GetTransform().GetPosition();
         Position += Velocity * DeltaTime;
 
-        // 2) Si ha tocado una pared, la arena la saca de la pared y refleja la velocidad.
+        //2) Si toca una pared, la Arena la saca y le da la vuelta a la velocidad.
         if (GameArena.BounceCircle(Position, Velocity, Radius))
         {
             ++BounceCount;
             if (BounceCount > GameRules::ProjectileMaxBounces)
             {
-                bExpired = true; // Ya ha rebotado todo lo permitido.
+                bExpired = true; //Ya ha rebotado todo lo que puede.
             }
         }
 

@@ -23,7 +23,7 @@ namespace Engine
     // NetReader solo por REFERENCIA en parametros. No hace falta conocer sus definiciones aqui.
     class Actor;
     class NetReader;
-    struct Vector2;
+    struct Vector2; //[CAMBIO TANQUES] Declaro Vector2 porque el MoveValidator solo lo usa por referencia.
 
     // ===========================================================================================
     // NetDriver: el "gestor de red" del motor (equivale, muy simplificado, a UNetDriver de Unreal).
@@ -62,10 +62,8 @@ namespace Engine
         // invocable" con esa firma (lambda, funcion, metodo...).
         using NetEventHandler = std::function<void(const NetEvent&)>;
 
-        // [CAMBIO TANQUES] Quien decide si un ServerMove (la posicion que manda un cliente) es
-        // aceptable. Recibe el jugador y la posicion pedida, y devuelve false para descartarla o
-        // true con la posicion ACEPTADA (quizas corregida) en OutAccepted. El NetDriver solo
-        // transporta: las reglas (velocidad maxima, paredes, si esta vivo) son del GameMode.
+        //[CAMBIO TANQUES] Quién decide si un ServerMove (la posición que manda un cliente) vale. Recibe el jugador y la posición, y devuelve false para tirarla o true con la posición aceptada (quizás corregida) en OutAccepted.
+        //Lo hice con un std::function, como el NetEventHandler de arriba, para que el NetDriver siga siendo solo transporte y las reglas se queden en el GameMode.
         using MoveValidator = std::function<bool(std::uint32_t PlayerId, const Vector2& Requested, Vector2& OutAccepted)>;
 
         NetDriver();
@@ -98,7 +96,7 @@ namespace Engine
 
         void SetEventHandler(NetEventHandler InHandler);
 #ifdef SERVER
-        void SetMoveValidator(MoveValidator InValidator); // [CAMBIO TANQUES]
+        void SetMoveValidator(MoveValidator InValidator); //[CAMBIO TANQUES] Lo llama el GameMode del servidor al crearse.
 #endif
 
         // --- Llamadas del hilo principal, una por frame -----------------------------------
@@ -172,7 +170,7 @@ namespace Engine
         bool bSocketSubsystemInitialized = false;
         NetEventHandler EventHandler;
 #ifdef SERVER
-        MoveValidator ServerMoveValidator; // [CAMBIO TANQUES] Vacio = se acepta todo (como antes).
+        MoveValidator ServerMoveValidator; //[CAMBIO TANQUES] Si está vacío se acepta todo, como en el proyecto base.
 #endif
 
         // Sockets. Los usan LOS DOS hilos de red a la vez (uno lee, otro escribe); Winsock lo permite.

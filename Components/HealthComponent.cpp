@@ -1,13 +1,13 @@
 #include "Components/HealthComponent.h"
 
-#include <algorithm> // std::min
+#include <algorithm> //std::min
 
 namespace Engine
 {
     HealthComponent::HealthComponent(Actor& InOwner, std::uint8_t InMaxHealth)
         : Component(InOwner)
         , MaxHealth(InMaxHealth)
-        , Health(InMaxHealth) // Se empieza con la vida llena.
+        , Health(InMaxHealth) //Se empieza con la vida llena.
     {
     }
 
@@ -15,12 +15,12 @@ namespace Engine
     {
         if (Health == 0)
         {
-            return false; // Ya estaba caido: no puede "volver a morir".
+            return false; //Si ya estaba caído hacemos que no pueda volver a morir.
         }
 
-        // Sin bajar de 0: un uint8_t que pasa de 0 da la vuelta a 255 (desbordamiento).
+        //Restamos vida sin bajar de 0. Hacemos esto con std::min para evitar que Health sea negativo (un uint8_t que pasa de 0 da la vuelta a 255 --> desbordamiento).
         Health = static_cast<std::uint8_t>(Health - std::min(Health, Amount));
-        return Health == 0;
+        return Health == 0; //Devuelvo si este golpe le ha dejado a 0, para que el GameMode empiece a contar su reaparición.
     }
 
     void HealthComponent::ResetHealth()
@@ -30,7 +30,7 @@ namespace Engine
 
     void HealthComponent::SetHealth(std::uint8_t NewHealth)
     {
-        // Nunca por encima del maximo, aunque llegue un valor raro por la red.
+        //Nunca por encima del máximo, aunque llegue un valor raro por la red:
         Health = std::min(NewHealth, MaxHealth);
     }
 
@@ -53,9 +53,9 @@ namespace Engine
     {
         if (MaxHealth == 0)
         {
-            return 0.0f; // Evita dividir entre 0.
+            return 0.0f; //Para no dividir entre 0: si la vida máxima fuera 0 devuelvo 0.0f.
         }
 
-        return static_cast<float>(Health) / static_cast<float>(MaxHealth);
+        return static_cast<float>(Health) / static_cast<float>(MaxHealth); //Paso a float antes de dividir, porque dividiendo enteros saldría 0 o 1.
     }
 }

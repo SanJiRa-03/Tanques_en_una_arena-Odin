@@ -13,58 +13,48 @@ namespace Engine
     class HealthComponent;
     class TankTurret;
 
-    // ACTOR PROPIO: el tanque de un jugador. HEREDA de Character (herencia publica: un Tank ES un
-    // Character, y por tanto un Actor), asi reaprovecha su dibujo (circulo) y su interpolacion
-    // remota, y anade lo propio del juego:
-    //
-    //   Componentes: CircleRender + ReplicatedMovement (de Character) + Collider + Health.
-    //   Hijos (R9):  Turret (canon) y HealthBar (barra de vida).
-    //   La Crown (corona) se le cuelga solo cuando es el rey.
-    //
-    // Roles de red (igual que Character):
-    //   Authority       -> en el servidor.
-    //   AutonomousProxy -> MI tanque en MI cliente (lo mueve el PlayerController).
-    //   SimulatedProxy  -> los tanques de los demas en mi cliente.
+    //[CAMBIO TANQUES] Actor propio: el tanque de cada jugador. Hereda de Character (herencia pública: un Tank es un Character), así aprovecho su círculo y su interpolación.
+    //Preferí heredar a copiar Character porque el GameMode del proyecto base ya sabía crear y replicar personajes, y el tanque es un personaje con más cosas.
+    //Componentes: CircleRenderComponent (viene de Character), ColliderComponent y HealthComponent.
+    //Hijos (R9): Turret (el cañón) y HealthBar. La Crown se le cuelga solo cuando es el rey.
+    //Roles: Authority en el servidor, AutonomousProxy para mi tanque en mi cliente (lo mueve el PlayerController) y SimulatedProxy para los tanques de los demás.
     class Tank : public Character
     {
     public:
         Tank(std::string InName, const sf::Color& InColor);
 
-        // Solo hace algo en los SimulatedProxy: orienta el canon hacia donde se mueven
-        // (no enviamos la direccion de apuntado por red: la deducimos del movimiento).
+        //Primero deja que Character interpole y luego, en los SimulatedProxy, gira el cañón hacia donde se mueven.
+        //La dirección del cañón de los demás no la mando por red, la saco de su movimiento. Así me ahorro un mensaje que se mandaría muchas veces por segundo.
         void OnTick(float DeltaTime) override;
 
-        // Coloca el tanque DE GOLPE (aparecer / reaparecer): posicion y posicion replicada a la
-        // vez (para que la interpolacion no lo "arrastre" por la arena) y el canon mirando a LookAt.
+        //Pone el tanque de golpe al aparecer o reaparecer: cambia la posición y la posición replicada a la vez para que la interpolación no lo arrastre por la arena, y gira el cañón hacia LookAt.
         void TeleportTo(const Vector2& NewPosition, const Vector2& LookAt);
 
-        // Hacia donde apunta el canon (vector unitario). Lo fija el PlayerController en mi tanque.
+        //Hacia dónde apunta el cañón (vector unitario). En mi tanque lo pone el PlayerController.
         void SetAimDirection(const Vector2& NewDirection);
         const Vector2& GetAimDirection() const;
 
-        // Pareja const / no const (como Actor::GetTransform).
+        //Una versión const y otra no, como Actor::GetTransform: el servidor cambia la vida y el resto solo la lee.
         HealthComponent& GetHealth();
         const HealthComponent& GetHealth() const;
         bool IsDead() const;
 
         const ColliderComponent& GetCollider() const;
 
-        // Actualiza lo que se VE segun la vida: barra y color (gris si esta caido).
+        //Actualiza la barra y el color según la vida (gris si está caído).
         void RefreshHealthVisuals();
 
-        // Fin de partida: los perdedores se ven grises.
+        //Al acabar la partida los que pierden se ven grises.
         void ShowAsDefeated();
 
     private:
-        sf::Color BaseColor;
+        sf::Color BaseColor; //Me guardo el color del jugador para devolvérselo al reaparecer.
         Vector2 AimDirection{ 1.0f, 0.0f };
-        Vector2 LastPosition; // Para deducir hacia donde se mueve un tanque remoto.
-        bool bHasLastPosition = false; // El primer frame aun no hay "posicion anterior".
+        Vector2 LastPosition; //Para saber hacia dónde se mueve un tanque de otro jugador.
+        bool bHasLastPosition = false; //En el primer frame todavía no hay posición anterior con la que comparar.
 
-        // Raw pointers NO propietarios. Los componentes los posee el vector Components y los
-        // hijos (Turret, Bar) el vector Children: todos viven exactamente lo mismo que el
-        // tanque, asi que nunca quedan colgando. Son punteros (no referencias) porque se
-        // asignan en el CUERPO del constructor, despues de crearlos.
+        //Punteros que no son dueños: los componentes son del vector Components y los hijos del vector Children, y todos viven lo mismo que el tanque.
+        //Son punteros y no referencias porque los asigno dentro del constructor, después de crearlos.
         CircleRenderComponent* Body = nullptr;
         ColliderComponent* Collider = nullptr;
         HealthComponent* Health = nullptr;

@@ -25,12 +25,10 @@ namespace Engine
     //   ServerMove    (UDP, C->S)  Sequence:u32, X:float, Y:float
     //   WorldState    (UDP, S->C)  Count:u16, Count x { NetId:u32, X:float, Y:float }
     //
-    // [CAMBIO TANQUES] Mensajes del juego (8). Todos por TCP: son EVENTOS que ocurren pocas veces y
-    // NO pueden perderse (si se perdiera un "has perdido vida" o un "nuevo rey", ese cliente
-    // veria una partida distinta para siempre). Lo que se repite constantemente (posiciones de
-    // tanques Y de balas) sigue yendo por UDP dentro de WorldState.
+    //[CAMBIO TANQUES] Mensajes del juego (8). Van todos por TCP porque pasan pocas veces y no se pueden perder: si se perdiera un "has perdido vida" o un "nuevo rey", ese cliente vería otra partida.
+    //Lo que se manda todo el rato (las posiciones de tanques y balas) sigue por UDP en el WorldState, porque si se pierde uno llega otro enseguida.
     //
-    //   Fire            (TCP, C->S)  DirX:float, DirY:float          "quiero disparar hacia aqui"
+    //   Fire            (TCP, C->S)  DirX:float, DirY:float          "quiero disparar hacia aquí"
     //   SpawnProjectile (TCP, S->C)  NetId:u32, OwnerId:u32, X:float, Y:float
     //   HealthChanged   (TCP, S->C)  PlayerId:u32, Health:u8
     //   ScoreChanged    (TCP, S->C)  PlayerId:u32, Score:u16
@@ -39,7 +37,7 @@ namespace Engine
     //   MatchOver       (TCP, S->C)  WinnerId:u32
     //   MatchRestart    (TCP, S->C)  (sin datos)                     "empieza la revancha"
     //
-    // Para destruir una bala se reutiliza DestroyActor (lleva su NetId, que empieza en 1000).
+    //Para destruir una bala reutilizo DestroyActor (con su NetId, que empieza en 1000), así no hace falta otro mensaje.
     //
     // Cada tipo de transporte "enmarca" distinto:
     //   TCP es un FLUJO de bytes sin fronteras (dos send() pueden llegar pegados, o uno partido),
@@ -55,7 +53,7 @@ namespace Engine
         ServerMove,
         WorldState,
 
-        // [CAMBIO TANQUES] Se anaden al FINAL para no cambiar los numeros de los existentes.
+        //[CAMBIO TANQUES] Los pongo al final para no cambiar los números de los mensajes que ya había.
         Fire,
         SpawnProjectile,
         HealthChanged,

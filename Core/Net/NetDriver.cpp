@@ -152,6 +152,7 @@ namespace Engine
     }
 
 #ifdef SERVER
+    //[CAMBIO TANQUES] Guardo el validador con std::move, igual que SetEventHandler guarda el EventHandler.
     void NetDriver::SetMoveValidator(MoveValidator InValidator)
     {
         ServerMoveValidator = std::move(InValidator);
@@ -360,8 +361,8 @@ namespace Engine
         }
         LastSequence = Sequence;
 
-        // [CAMBIO TANQUES] El servidor es la AUTORIDAD: antes de aplicar la posicion, se la
-        // pasamos al validador (el GameMode), que puede rechazarla o corregirla.
+        //[CAMBIO TANQUES] El servidor manda: antes de aplicar la posición se la paso al validador (el GameMode), que la puede rechazar o corregir.
+        //Primero miro que haya validador (un std::function vacío se puede comprobar como un bool).
         Vector2 Accepted{ X, Y };
         if (ServerMoveValidator && !ServerMoveValidator(ConnectionId, Vector2{ X, Y }, Accepted))
         {

@@ -7,28 +7,23 @@
 
 namespace Engine
 {
-    class ColliderComponent;
+    class ColliderComponent; //Solo guardo un puntero al collider, así que lo declaro aquí y el .h lo incluyo en el .cpp.
 
-    // ACTOR PROPIO: una pared rectangular de la arena (borde o bloque del centro).
-    //
-    // NO replicado: nunca se mueve, asi que el servidor y cada cliente la crean igual por su
-    // cuenta (dentro de la Arena). No tiene OnTick: no hace nada cada frame.
-    //
-    // Dibujo y colision son dos componentes distintos (cada uno con su responsabilidad):
-    //   RectangleRenderComponent -> como se ve.
-    //   ColliderComponent (caja) -> con que choca.
+    //[CAMBIO TANQUES] Actor propio: una pared de la arena (un borde o un bloque del centro).
+    //No se replica porque nunca se mueve; el servidor y cada cliente la crean igual dentro de la Arena.
+    //No tiene OnTick porque no hace nada cada frame, así HasCustomOnTick<Wall> es false y no se le llama.
+    //Separé el dibujo y la colisión en dos componentes: RectangleRenderComponent para cómo se ve y ColliderComponent para con qué choca.
     class Wall : public Actor
     {
     public:
         Wall(std::string InName, const Vector2& InSize, const sf::Color& InColor);
 
-        // Las paredes nunca cambian durante la partida: devolvemos una referencia CONST.
+        //Las paredes no cambian en toda la partida, por eso devuelvo una referencia const.
         const ColliderComponent& GetCollider() const;
 
     private:
-        // Raw pointer NO propietario al componente (lo posee el vector Components del Actor).
-        // Puntero y no referencia porque se asigna en el cuerpo del constructor, despues de
-        // AddComponent. Vive exactamente lo mismo que la pared: nunca queda colgando.
+        //Puntero al componente; su dueño es el vector Components y vive lo mismo que la pared.
+        //Es puntero y no referencia porque lo asigno en el cuerpo del constructor, después de AddComponent, y una referencia habría que inicializarla en la lista de inicialización.
         ColliderComponent* Collider = nullptr;
     };
 }

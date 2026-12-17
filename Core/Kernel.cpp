@@ -186,9 +186,8 @@ namespace Engine
         MainScene.Tick(DeltaTime);
 
 #ifdef SERVER
-        // [CAMBIO TANQUES] Reglas de la partida (impactos, reapariciones...). Van DESPUES del
-        // recorrido del arbol: asi el GameMode puede crear y destruir actores (balas) sin
-        // modificar el vector de hijos mientras se esta recorriendo.
+        //[CAMBIO TANQUES] Las reglas que van con el tiempo (impactos, reapariciones, revancha). Solo en el servidor, que es quien decide.
+        //Las llamo después de recorrer el árbol, así el GameMode puede crear y destruir balas sin tocar el vector de hijos mientras se recorre (el aviso del apartado 4.3 del enunciado).
         Mode->Tick(DeltaTime);
 #endif
     }

@@ -23,6 +23,7 @@ namespace Engine
         Window.draw(Shape);
     }
 
+    //[CAMBIO TANQUES] Solo le paso el color nuevo a la forma de SFML (Shape).
     void CircleRenderComponent::SetFillColor(const sf::Color& NewColor)
     {
         Shape.setFillColor(NewColor);

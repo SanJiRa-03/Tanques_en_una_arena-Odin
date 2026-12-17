@@ -4,26 +4,18 @@
 
 namespace Engine
 {
-    // COMPONENTE PROPIO 3 (con Tick): suaviza el movimiento de las COPIAS remotas.
-    //
-    // La red nos da posiciones ~30 veces por segundo (WorldState), pero dibujamos a 60 FPS. Si
-    // saltaramos de una posicion a la siguiente, el movimiento se veria a tirones. Este
-    // componente acerca el actor a la ultima posicion recibida un poco cada frame
-    // (interpolacion exponencial).
-    //
-    // Antes esta logica estaba escrita a mano dentro de Character::OnTick. Al sacarla a un
-    // componente la REUTILIZAN los tanques y los proyectiles (cada uno con su velocidad).
-    //
-    // Solo actua si el dueno es SimulatedProxy: en el servidor (Authority) y en mi propio
-    // tanque (AutonomousProxy) no hace nada.
+    //[CAMBIO TANQUES] Componente propio con Tick: suaviza el movimiento de las balas en los clientes.
+    //Las posiciones llegan unas 30 veces por segundo pero dibujamos a 60 FPS, así que si saltara de una a otra la bala iría a tirones.
+    //Lo que hago es acercar la bala un poco cada frame a la última posición recibida (interpolación exponencial).
+    //La cuenta la saqué de Character::OnTick del proyecto base, que solo valía para personajes. El enunciado dice que los actores replicados que se mueven también hay que suavizarlos y que es buena idea hacerlo en un componente, así que lo hice aquí.
+    //Solo hace algo si el dueño es SimulatedProxy; en el servidor no hace nada.
     class ReplicatedMovementComponent : public Component
     {
     public:
-        // InterpolationSpeed: cuanto mas alto, antes alcanza la posicion recibida (y menos suave).
+        //Cuanto más alto, antes llega a la posición recibida (y menos suave se ve).
         ReplicatedMovementComponent(Actor& InOwner, float InInterpolationSpeed);
 
-        // Declarar Tick hace que HasCustomTick<ReplicatedMovementComponent> sea true: el Actor
-        // lo apunta en TickableComponents y lo recorre cada frame.
+        //Al tener Tick, HasCustomTick<ReplicatedMovementComponent> es true y el Actor lo llama cada frame.
         void Tick(float DeltaTime) override;
 
     private:

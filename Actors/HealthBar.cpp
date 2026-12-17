@@ -7,9 +7,9 @@ namespace Engine
     {
         constexpr float BarWidth = 44.0f;
         constexpr float BarHeight = 6.0f;
-        constexpr float BarGap = 10.0f; // separacion entre el tanque y la barra
+        constexpr float BarGap = 10.0f; //Separación entre el tanque y la barra.
 
-        // Por encima de 2/3 de vida la barra es verde; por encima de 1/3, amarilla; si no, roja.
+        //Más de 2/3 de vida: verde; más de 1/3: amarilla; si no, roja. Con 3 de vida cada impacto cambia el color.
         constexpr float HighHealthRatio = 0.67f;
         constexpr float LowHealthRatio = 0.34f;
 
@@ -21,14 +21,14 @@ namespace Engine
     HealthBar::HealthBar(float InTankRadius)
         : Actor("HealthBar")
     {
-        // Encima del tanque (Y negativa = hacia arriba). Posicion RELATIVA al padre.
+        //Encima del tanque (Y negativa = arriba). La posición es relativa al padre.
         GetTransform().SetPosition({ 0.0f, -(InTankRadius + BarGap) });
         Bar = &AddComponent<RectangleRenderComponent>(Vector2{ BarWidth, BarHeight }, FullColor);
     }
 
     void HealthBar::SetRatio(float Ratio)
     {
-        // La barra encoge desde los dos lados (se dibuja centrada).
+        //La barra encoge por los dos lados porque se dibuja centrada. Para esto añadí SetSize a RectangleRenderComponent.
         Bar->SetSize({ BarWidth * Ratio, BarHeight });
 
         if (Ratio > HighHealthRatio)

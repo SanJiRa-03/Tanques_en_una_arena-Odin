@@ -4,60 +4,49 @@
 
 namespace Engine
 {
-    // =========================================================================================
-    //  REGLAS DEL JUEGO "TANQUES REBOTE: EL REY DE LA ARENA"
-    //
-    //  Todas las constantes de gameplay en UN solo sitio (sin "numeros magicos" repartidos por
-    //  el codigo). Las usan tanto el servidor como los clientes, asi que ambos programas juegan
-    //  con los mismos valores. Si quieres equilibrar el juego, solo tocas este fichero.
-    //
-    //  "inline constexpr" (C++17): constante conocida al compilar que se puede definir en un .h
-    //  sin que el enlazador se queje de definiciones duplicadas.
-    // =========================================================================================
+    //[CAMBIO TANQUES] Aquí están todas las constantes del juego, en un solo sitio, para no tener números sueltos por el código.
+    //Las usan el servidor y los clientes, así los dos juegan con los mismos valores.
+    //"inline constexpr" sirve para que las constantes puedan definirse en un header sin que el enlazador se queje de definiciones duplicadas.
     namespace GameRules
     {
-        // --- Tanques ------------------------------------------------------------------------
-        inline constexpr float TankRadius = 22.0f;
-        inline constexpr float TankSpeed = 200.0f;          // pixeles por segundo
-        inline constexpr std::uint8_t TankMaxHealth = 3;    // impactos que aguanta un tanque
-        inline constexpr float RespawnDelay = 2.0f;         // segundos fuera de juego tras caer
+        //Tanques:
+        inline constexpr float TankRadius = 22.0f; //Tamaño del tanque (su radio en píxeles).
+        inline constexpr float TankSpeed = 200.0f; //Velocidad en píxeles por segundo.
+        inline constexpr std::uint8_t TankMaxHealth = 3; //Los impactos que aguanta un tanque, en este caso solo 3.
+        inline constexpr float RespawnDelay = 2.0f; //Segundos que tarda en reaparecer un tanque después de caer.
 
-        // --- Proyectiles --------------------------------------------------------------------
-        inline constexpr float ProjectileRadius = 6.0f;
-        inline constexpr float ProjectileSpeed = 420.0f;    // pixeles por segundo
-        inline constexpr int ProjectileMaxBounces = 2;      // al tercer choque con pared, desaparece
-        inline constexpr float ProjectileLifetime = 5.0f;   // por si acaso queda dando vueltas
-        inline constexpr int MaxProjectilesPerPlayer = 3;   // balas vivas a la vez por jugador
-        inline constexpr std::uint8_t ProjectileDamage = 1; // vida que quita cada impacto
+        //Proyectiles:
+        inline constexpr float ProjectileRadius = 6.0f; //Tamaño del proyectil (su radio en píxeles).
+        inline constexpr float ProjectileSpeed = 420.0f; //Velocidad en píxeles por segundo.
+        inline constexpr int ProjectileMaxBounces = 2; //Cuántos rebotes hace un proyectil antes de desaparecer (al tercer choque con pared se destruye).
+        inline constexpr float ProjectileLifetime = 5.0f; //Segundos que dura un proyectil, por si se queda dando vueltas.
+        inline constexpr int MaxProjectilesPerPlayer = 3; //Cuántos proyectiles puede tener un jugador en el aire a la vez.
+        inline constexpr std::uint8_t ProjectileDamage = 1; //Vida que quita cada impacto.
 
-        // Cadencia de disparo. El cliente espera un poco MAS que el servidor: asi un disparo
-        // legitimo nunca se rechaza por culpa de que el mensaje llegue unos milisegundos antes.
+        //Cadencia de disparo. El cliente espera un poco más que el servidor para que un disparo normal nunca se rechace porque el mensaje llegue unos milisegundos antes.
         inline constexpr float ClientFireCooldown = 0.5f;
         inline constexpr float ServerFireCooldown = 0.45f;
 
-        // --- Puntuacion y "Rey de la Arena" -------------------------------------------------
-        inline constexpr std::uint16_t HitPoints = 1;       // dar a un tanque normal
-        inline constexpr std::uint16_t KingHitPoints = 2;   // dar al rey (y le robas la corona)
-        inline constexpr std::uint16_t TargetScore = 10;    // gana quien llegue antes
-        inline constexpr float RestartDelay = 5.0f;         // segundos entre el final y la revancha
+        //Puntuación y "rey de la arena":
+        inline constexpr std::uint16_t HitPoints = 1; //Dar a un tanque normal.
+        inline constexpr std::uint16_t KingHitPoints = 2; //Dar al rey (y le robas la corona).
+        inline constexpr std::uint16_t TargetScore = 10; //Gana quien llegue antes.
+        inline constexpr float RestartDelay = 5.0f; //Los segundos que hay entre el final y la revancha.
 
-        // --- Validacion del movimiento en el servidor (extra) -------------------------------
-        // El servidor acepta como mucho: TankSpeed * (tiempo desde el ultimo ServerMove + margen)
-        // * tolerancia. Los margenes absorben el "jitter" de UDP (paquetes que llegan juntos o
-        // tarde): un jugador honrado nunca llega al limite; uno trucado (speedhack) si.
+        //Validación del movimiento en el servidor (extra).
+        //El servidor mira que cada ServerMove no avance más de lo que permite TankSpeed en el tiempo que ha pasado, así freno a un cliente trucado (speedhack).
+        //MoveSpeedTolerance es un 25 % de margen para que un jugador normal, al que a veces le llegan los paquetes UDP juntos o tarde, nunca llegue al límite.
         inline constexpr float MoveSpeedTolerance = 1.25f;
-        inline constexpr float MoveTimeMargin = 0.1f;       // segundos
-        // Tras reaparecer, se ignoran los ServerMove viejos hasta que llegue uno MUY cerca del
-        // punto de aparicion (prueba de que el cliente ya recibio PlayerRespawn). 20 px = unos
-        // 3 envios moviendose a toda velocidad: de sobra para el primero tras reaparecer.
+        inline constexpr float MoveTimeMargin = 0.1f; //Segundos de margen para tolerar retrasos en los mensajes.
+
+        //Después de reaparecer se ignoran los ServerMove viejos hasta que llega uno muy cerca del punto de aparición (así sé que el cliente ya recibió PlayerRespawn).
+        //20 px = unos 3 envíos moviéndose a toda velocidad (de sobra para el primero tras reaparecer).
         inline constexpr float RespawnSyncRadius = 20.0f;
 
-        // --- Red ----------------------------------------------------------------------------
-        // Los NetId de los tanques son los ids de conexion (1, 2, 3...). Los proyectiles
-        // empiezan en 1000 para que los dos rangos nunca choquen.
+        //Red:
+        //Los NetId de los tanques son los ids de conexión (1, 2, 3...). Las balas empiezan en 1000 para que no choquen (lo propone el enunciado).
         inline constexpr std::uint32_t FirstProjectileNetId = 1000;
-
-        // Valor especial de "no hay rey" (ningun jugador tiene el id 0).
+        //Valor para "no hay rey" (ningún jugador tiene el id 0, el NetDriver cuenta las conexiones desde 1).
         inline constexpr std::uint32_t NoKing = 0;
     }
 }

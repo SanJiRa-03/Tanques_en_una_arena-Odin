@@ -16,9 +16,9 @@
 #include <SFML/Graphics/Font.hpp>
 
 #include <array>
-#include <cmath>   // std::isfinite
+#include <cmath> //std::isfinite
 #include <cstdio>
-#include <limits>  // std::numeric_limits
+#include <limits> //std::numeric_limits
 #include <memory>
 #include <string>
 #include <vector>
@@ -29,28 +29,28 @@ namespace Engine
     namespace
     {
         // Un color por jugador, segun su id. Como depende solo del id, todos los clientes ven
-        // el mismo color para el mismo jugador (y sus balas son de su color).
+        // el mismo color para el mismo jugador.
+        //[CAMBIO TANQUES] Las balas también son del color de su dueño. Aclaré el azul (80, 140, 255) porque el azul puro casi no se veía en el fondo negro.
         const std::array<sf::Color, 5> PlayerColors = {
             sf::Color::Green, sf::Color(80, 140, 255), sf::Color::Yellow, sf::Color::Cyan, sf::Color::Magenta
         };
 
+        //[CAMBIO TANQUES] Saqué el color a una función porque ahora lo usan los tanques y las balas.
         const sf::Color& GetPlayerColor(std::uint32_t PlayerId)
         {
             return PlayerColors[(PlayerId - 1) % PlayerColors.size()];
         }
 
 #ifdef SERVER
-        // Una direccion de disparo valida tiene que ser (casi) unitaria. Lo comprobamos al
-        // cuadrado: 0.9^2 = 0.81 y 1.1^2 = 1.21.
+        //[CAMBIO TANQUES] La dirección del disparo tiene que ser casi unitaria. Lo miro al cuadrado como en las colisiones: 0.9^2 = 0.81 y 1.1^2 = 1.21.
         constexpr float MinAimLengthSquared = 0.81f;
         constexpr float MaxAimLengthSquared = 1.21f;
 
-        // Hueco entre el borde del tanque y la bala al salir del canon.
+        //[CAMBIO TANQUES] Hueco entre el tanque y la bala al salir, para que no nazca tocando a su propio tanque.
         constexpr float MuzzleGap = 2.0f;
 
-        // ---- Funciones que construyen los mensajes del protocolo (ver NetProtocol.h) ----
-        // Siempre igual: tipo (u8) + campos en el orden documentado. Mensajes pequenos,
-        // serializados campo a campo.
+        // Funciones auxiliares que construyen los mensajes del protocolo (ver NetProtocol.h).
+        //[CAMBIO TANQUES] Añadí una por cada mensaje nuevo con el mismo patrón: primero el tipo (u8) y luego los campos en el orden de NetProtocol.h.
         ByteBuffer MakeWelcomeMessage(std::uint32_t PlayerId)
         {
             NetWriter Writer;
@@ -77,6 +77,7 @@ namespace Engine
             return Writer.Take();
         }
 
+        //[CAMBIO TANQUES] SpawnProjectile lleva también el OwnerId porque el cliente necesita saber de quién es la bala para pintarla de su color.
         ByteBuffer MakeSpawnProjectileMessage(std::uint32_t NetId, std::uint32_t OwnerId, const Vector2& Position)
         {
             NetWriter Writer;
@@ -93,7 +94,7 @@ namespace Engine
             NetWriter Writer;
             Writer.WriteU8(static_cast<std::uint8_t>(NetMessageType::HealthChanged));
             Writer.WriteU32(PlayerId);
-            Writer.WriteU8(Health); // La vida maxima es 3: cabe de sobra en 1 byte.
+            Writer.WriteU8(Health); //La vida máxima es 3, cabe de sobra en 1 byte.
             return Writer.Take();
         }
 
@@ -135,18 +136,17 @@ namespace Engine
         ByteBuffer MakeMatchRestartMessage()
         {
             NetWriter Writer;
-            Writer.WriteU8(static_cast<std::uint8_t>(NetMessageType::MatchRestart));
+            Writer.WriteU8(static_cast<std::uint8_t>(NetMessageType::MatchRestart)); //Solo el tipo: el propio mensaje ya es el aviso.
             return Writer.Take();
         }
 
-        // Cada cuantas correcciones de movimiento se avisa por consola (para no llenarla).
+        //[CAMBIO TANQUES] Cada cuántas correcciones de movimiento lo escribo en la consola, para no llenarla.
         constexpr int CorrectionLogInterval = 60;
 #endif
 
 #ifdef CLIENT
-        // La fuente del HUD va en Assets/ y se carga con ruta RELATIVA. Se prueban dos sitios:
-        //   - "Assets/..."       -> ejecutando desde Visual Studio (directorio de trabajo = carpeta del proyecto)
-        //   - "../../Assets/..." -> ejecutando el .exe directamente desde x64/<Configuracion>/
+        //[CAMBIO TANQUES] La fuente del HUD está en Assets/ y la cargo con ruta relativa, como pide el enunciado para los recursos. Pruebo dos rutas:
+        //"Assets/..." al ejecutar desde Visual Studio (que arranca en la carpeta del proyecto) y "../../Assets/..." al ejecutar el .exe desde x64/<Configuración>/.
         constexpr std::array<const char*, 2> HudFontPaths = {
             "Assets/LiberationSansNarrow-Bold.ttf",
             "../../Assets/LiberationSansNarrow-Bold.ttf"
@@ -158,21 +158,19 @@ namespace Engine
         : GameScene(InScene)
         , Driver(InNetDriver)
     {
-        // La Arena se crea IGUAL en el servidor y en los clientes (no se replica: nunca cambia).
-        // La escena pasa a ser su duena; nosotros nos quedamos un puntero no propietario.
+        //[CAMBIO TANQUES] La Arena se crea igual en el servidor y en los clientes y no se replica porque nunca cambia. La escena es su dueña y yo me quedo un puntero.
         GameArena = GameScene.GetRoot().AddChild(std::make_unique<Arena>());
 
 #ifdef SERVER
-        // Extra: el NetDriver nos consultara cada ServerMove antes de aplicarlo. La lambda
-        // captura "this": es seguro porque el Kernel destruye el GameMode ANTES que el NetDriver
-        // y despues del bucle ya no se procesan mensajes (igual que el EventHandler del Kernel).
+        //[CAMBIO TANQUES] Extra: el NetDriver me pregunta por cada ServerMove antes de aplicarlo. Le paso una lambda que llama a ValidateMove.
+        //La lambda captura "this". No hay problema porque el Kernel destruye el GameMode antes que el NetDriver y después del bucle ya no llegan mensajes (igual que con el EventHandler del Kernel).
         Driver.SetMoveValidator([this](std::uint32_t PlayerId, const Vector2& Requested, Vector2& OutAccepted)
             {
                 return ValidateMove(PlayerId, Requested, OutAccepted);
             });
 #endif
 #ifdef CLIENT
-        CreateHud();
+        CreateHud(); //[CAMBIO TANQUES] El HUD solo existe en el cliente, el servidor no tiene ventana.
 #endif
     }
 
@@ -189,24 +187,25 @@ namespace Engine
             break;
         case NetEventType::MessageReceived:
         {
-            // [CAMBIO TANQUES] Antes el servidor ignoraba los mensajes. Ahora atiende las
-            // peticiones de los clientes (de momento, disparar), VALIDANDOLAS antes de aplicarlas.
+            //[CAMBIO TANQUES] Antes el servidor ignoraba los mensajes. Ahora atiende lo que piden los clientes (por ahora, disparar) y lo valida antes de hacer nada.
+            //Las llaves del case hacen falta porque declaro variables dentro.
             NetReader Reader(Event.Payload);
             std::uint8_t MessageType = 0;
             if (!Reader.ReadU8(MessageType))
             {
-                break;
+                break; //Si no se puede leer ni el tipo, el mensaje está roto y lo tiro.
             }
 
-            // Fire solo es valido por TCP: si llegara por otro canal, se descarta.
+            //Fire solo vale por TCP (bReliable). Si llega por otro canal lo descarto.
             if (MessageType == static_cast<std::uint8_t>(NetMessageType::Fire) && Event.bReliable)
             {
                 OnFireRequest(Event.ConnectionId, Reader);
             }
             break;
         }
+        //[CAMBIO TANQUES] Como ahora sí atiendo MessageReceived, este default solo recoge los eventos que el servidor no usa.
         default:
-            break;
+            break; // El servidor no recibe mas mensajes fiables de momento.
         }
 #endif
 
@@ -231,7 +230,7 @@ namespace Engine
                 break;
             }
 
-            // static_cast del byte al enum para poder usar un switch legible.
+            //[CAMBIO TANQUES] Con 10 tipos de mensaje la cadena de if/else del proyecto base se hacía muy larga, así que la cambié por un switch (hago static_cast del byte al enum para usar sus nombres).
             switch (static_cast<NetMessageType>(MessageType))
             {
             case NetMessageType::Welcome:
@@ -265,7 +264,7 @@ namespace Engine
                 OnMatchRestart();
                 break;
             default:
-                break; // Tipo desconocido: se ignora (nunca nos fiamos de lo que llega).
+                break; //Si llega un tipo que no conozco lo ignoro; nunca me fío de lo que llega por la red.
             }
             break;
         }
@@ -277,11 +276,12 @@ namespace Engine
     //  SERVIDOR
     // =========================================================================================
 #ifdef SERVER
+    //[CAMBIO TANQUES] El GameMode del proyecto base no tenía Tick. Se lo añadí para las reglas que van con el tiempo, y todos los temporizadores usan DeltaTime.
     void GameMode::Tick(float DeltaTime)
     {
         MatchClock += DeltaTime;
 
-        // Extra: revancha automatica unos segundos despues del final.
+        //Extra: revancha automática unos segundos después del final.
         if (bMatchOver)
         {
             RestartTimer -= DeltaTime;
@@ -297,9 +297,13 @@ namespace Engine
 
     void GameMode::OnClientConnected(std::uint32_t ConnectionId)
     {
-        // El id de la conexion es tambien el NetId del tanque y el PlayerId del jugador.
+        // El id de la conexion es tambien el NetId del personaje y el PlayerId del jugador.
+        //[CAMBIO TANQUES] Le creo también su PlayerState (puntos, cadencia, reaparición...), que solo existe en el servidor.
         Players[ConnectionId] = PlayerState{};
         Players[ConnectionId].LastMoveTime = MatchClock;
+
+        // Cada jugador aparece en un sitio distinto para no solaparse (hasta 4 huecos, luego se repite).
+        //[CAMBIO TANQUES] Ahora el sitio lo elige ChooseSpawnPoint: la esquina más alejada de los demás tanques.
         const Vector2 SpawnPosition = ChooseSpawnPoint(ConnectionId);
 
         // En el servidor TODOS los actores son Authority: lo que el servidor dice, es lo cierto.
@@ -308,11 +312,12 @@ namespace Engine
         // 1) Le decimos al nuevo jugador quien es.
         Driver.SendReliable(ConnectionId, MakeWelcomeMessage(ConnectionId));
 
-        // 2) Le contamos TODO lo que ya existia (incluido su propio tanque): entrada tardia.
+        // 2) Le contamos los personajes que YA existian (incluido el suyo, que acabamos de crear).
+        //[CAMBIO TANQUES] Ahora no solo los personajes: con SendFullStateTo le mando también la vida, los puntos, el rey, las balas que hay en el aire y si la partida ya acabó (entrada tardía, R2).
         SendFullStateTo(ConnectionId);
 
-        // 3) Avisamos a los DEMAS de que ha llegado uno nuevo (con vida llena y 0 puntos, que
-        //    es lo que los clientes suponen por defecto: no hace falta mandarlo).
+        // 3) Avisamos a los DEMAS jugadores de que ha llegado uno nuevo (al nuevo ya se lo hemos contado en el paso 2).
+        //[CAMBIO TANQUES] A los demás no les mando su vida ni sus puntos porque entra con vida llena y 0 puntos, que es lo que ya suponen.
         for (const std::pair<const std::uint32_t, Tank*>& Entry : Tanks)
         {
             if (Entry.first != ConnectionId)
@@ -324,14 +329,16 @@ namespace Engine
         std::printf("[Server] Jugador %u entra en la partida (%zu en total)\n", static_cast<unsigned>(ConnectionId), Tanks.size());
     }
 
+    //[CAMBIO TANQUES] Entrada tardía: todo lo que necesita un cliente nuevo para ver la misma partida que los demás. Va todo por TCP, que además respeta este orden.
     void GameMode::SendFullStateTo(std::uint32_t ConnectionId) const
     {
-        // Tanques, con su vida y sus puntos actuales.
+        //Los tanques, con su vida y sus puntos.
         for (const std::pair<const std::uint32_t, Tank*>& Entry : Tanks)
         {
             Driver.SendReliable(ConnectionId, MakeSpawnMessage(Entry.first, Entry.second->GetTransform().GetPosition()));
             Driver.SendReliable(ConnectionId, MakeHealthChangedMessage(Entry.first, Entry.second->GetHealth().GetHealth()));
 
+            //Uso find y no Players[...] porque la función es const, y [] podría crear una entrada nueva en el mapa.
             const std::unordered_map<std::uint32_t, PlayerState>::const_iterator State = Players.find(Entry.first);
             if (State != Players.end())
             {
@@ -339,16 +346,16 @@ namespace Engine
             }
         }
 
-        // Quien es el rey (despues de los tanques: el cliente necesita el tanque para ponerle la corona).
+        //Quién es el rey. Va después de los tanques porque el cliente necesita el tanque para ponerle la corona.
         Driver.SendReliable(ConnectionId, MakeKingChangedMessage(KingId));
 
-        // Las balas que esten volando ahora mismo.
+        //Las balas que están volando ahora.
         for (const std::pair<const std::uint32_t, Projectile*>& Entry : Projectiles)
         {
             Driver.SendReliable(ConnectionId, MakeSpawnProjectileMessage(Entry.first, Entry.second->GetOwnerId(), Entry.second->GetTransform().GetPosition()));
         }
 
-        // Si la partida ya acabo, tambien hay que saberlo.
+        //Y si la partida ya ha acabado, también se lo digo.
         if (bMatchOver)
         {
             Driver.SendReliable(ConnectionId, MakeMatchOverMessage(WinnerId));
@@ -357,8 +364,8 @@ namespace Engine
 
     void GameMode::OnClientDisconnected(std::uint32_t ConnectionId)
     {
-        // Sus balas desaparecen con el (asi ninguna bala da puntos a alguien que ya no esta).
-        // Primero recogemos los ids y LUEGO borramos: no se debe borrar de un mapa mientras se recorre.
+        //[CAMBIO TANQUES] Sus balas desaparecen con él, así ninguna da puntos a alguien que ya no está.
+        //Primero apunto los ids y luego borro, porque borrar de un mapa mientras lo recorres rompe el iterador.
         std::vector<std::uint32_t> OwnedProjectiles;
         for (const std::pair<const std::uint32_t, Projectile*>& Entry : Projectiles)
         {
@@ -376,7 +383,7 @@ namespace Engine
         Players.erase(ConnectionId);
         Driver.SendReliable(AllConnections, MakeDestroyMessage(ConnectionId));
 
-        // Si se va el rey, la corona pasa al que mas puntos tenga.
+        //[CAMBIO TANQUES] Si se va el rey, la corona pasa al que más puntos tenga.
         if (ConnectionId == KingId)
         {
             ChooseKingByScore();
@@ -385,23 +392,23 @@ namespace Engine
         std::printf("[Server] Jugador %u sale de la partida (%zu restantes)\n", static_cast<unsigned>(ConnectionId), Tanks.size());
     }
 
+    //[CAMBIO TANQUES] Un cliente pide disparar. El servidor no se fía de nada, así que lo comprueba todo antes de crear la bala (R5).
     void GameMode::OnFireRequest(std::uint32_t ConnectionId, NetReader& Reader)
     {
         float DirX = 0.0f;
         float DirY = 0.0f;
         if (!Reader.ReadFloat(DirX) || !Reader.ReadFloat(DirY))
         {
-            return; // Mensaje truncado.
+            return; //Mensaje cortado: NetReader devuelve false y lo descarto.
         }
 
-        // ---- VALIDACION: el servidor no se fia de nada de lo que pide el cliente ----
+        //Si la partida ha acabado no se dispara.
         if (bMatchOver)
         {
             return;
         }
 
-        // El tirador es el dueno de la CONEXION, nunca un id escrito en el mensaje (asi nadie
-        // puede disparar "en nombre" de otro).
+        //El que dispara es el dueño de la conexión, nunca un id que venga en el mensaje. Así nadie dispara haciéndose pasar por otro.
         Tank* Shooter = FindTank(ConnectionId);
         const std::unordered_map<std::uint32_t, PlayerState>::iterator State = Players.find(ConnectionId);
         if (Shooter == nullptr || State == Players.end() || Shooter->IsDead())
@@ -411,29 +418,30 @@ namespace Engine
 
         if (State->second.FireCooldown > 0.0f || CountProjectilesOf(ConnectionId) >= GameRules::MaxProjectilesPerPlayer)
         {
-            return; // Dispara demasiado rapido o ya tiene todas sus balas en el aire.
+            return; //Dispara demasiado rápido o ya tiene todas sus balas en el aire.
         }
 
         const Vector2 Direction{ DirX, DirY };
         const float LengthSquared = Direction.LengthSquared();
         if (!std::isfinite(DirX) || !std::isfinite(DirY) || LengthSquared < MinAimLengthSquared || LengthSquared > MaxAimLengthSquared)
         {
-            return; // Direccion invalida (NaN o no unitaria): un cliente trucado no puede disparar balas "turbo".
+            return; //Dirección rara (NaN o que no es unitaria): así un cliente trucado no puede sacar balas más rápidas.
         }
 
-        // ---- ACEPTADO: el servidor crea la bala y avisa a todos ----
+        //Todo bien: el servidor crea la bala delante del cañón y avisa a todos.
         const Vector2 UnitDirection = Direction.Normalized();
         const Vector2 MuzzlePosition = Shooter->GetTransform().GetPosition()
             + UnitDirection * (GameRules::TankRadius + GameRules::ProjectileRadius + MuzzleGap);
 
-        const std::uint32_t ProjectileId = NextProjectileId++;
+        const std::uint32_t ProjectileId = NextProjectileId++; //Uso el id y lo incremento para la siguiente bala.
         Projectile* NewProjectile = SpawnProjectileActor(ProjectileId, ConnectionId, MuzzlePosition, NetRole::Authority);
-        NewProjectile->EnableServerMovement(*GameArena, UnitDirection * GameRules::ProjectileSpeed);
+        NewProjectile->EnableServerMovement(*GameArena, UnitDirection * GameRules::ProjectileSpeed); //La velocidad la pone el servidor, no el cliente.
 
         State->second.FireCooldown = GameRules::ServerFireCooldown;
         Driver.SendReliable(AllConnections, MakeSpawnProjectileMessage(ProjectileId, ConnectionId, MuzzlePosition));
     }
 
+    //[CAMBIO TANQUES] Extra de validación de velocidad y colisiones en el servidor: el NetDriver me pregunta por cada ServerMove. Devuelvo false para tirarlo o true con la posición que acepto (a lo mejor corregida).
     bool GameMode::ValidateMove(std::uint32_t PlayerId, const Vector2& Requested, Vector2& OutAccepted)
     {
         Tank* PlayerTank = FindTank(PlayerId);
@@ -443,16 +451,16 @@ namespace Engine
             return false;
         }
 
-        PlayerState& Info = State->second;
+        PlayerState& Info = State->second; //Referencia para cambiar el PlayerState que hay dentro del mapa sin copiarlo.
 
-        // Un tanque caido no se mueve (aunque un cliente trucado lo intente).
+        //Un tanque caído no se mueve aunque un cliente trucado lo intente.
         if (PlayerTank->IsDead())
         {
             return false;
         }
 
-        // Tras reaparecer pueden llegar ServerMove VIEJOS (enviados antes de que el cliente
-        // recibiera PlayerRespawn). Los ignoramos hasta que llegue uno cerca del punto de aparicion.
+        //Al reaparecer pueden llegar ServerMove viejos, enviados antes de que el cliente recibiera PlayerRespawn. Los ignoro hasta que llega uno cerca del punto de aparición.
+        //Probándolo vi que con un margen grande se colaba algún ServerMove viejo y el servidor frenaba a un jugador que no hacía trampas, por eso RespawnSyncRadius es solo de 20 px.
         if (Info.bAwaitingRespawnSync)
         {
             if (DistanceSquared(Requested, Info.RespawnPosition) > GameRules::RespawnSyncRadius * GameRules::RespawnSyncRadius)
@@ -462,7 +470,7 @@ namespace Engine
             Info.bAwaitingRespawnSync = false;
         }
 
-        // Velocidad maxima: en "Elapsed" segundos no se puede recorrer mas de MaxDistance.
+        //Velocidad máxima: en "Elapsed" segundos no se puede recorrer más de MaxDistance (con los márgenes de GameRules).
         const float Elapsed = MatchClock - Info.LastMoveTime;
         Info.LastMoveTime = MatchClock;
         const float MaxDistance = GameRules::TankSpeed * (Elapsed + GameRules::MoveTimeMargin) * GameRules::MoveSpeedTolerance;
@@ -473,7 +481,7 @@ namespace Engine
 
         if (Delta.LengthSquared() > MaxDistance * MaxDistance)
         {
-            // Demasiado rapido: no lo rechazamos del todo, lo dejamos avanzar SOLO lo permitido.
+            //Si va demasiado rápido no lo rechazo del todo, solo le dejo avanzar lo permitido. Así alguien con un pico de lag no se queda congelado.
             Target = Current + Delta.Normalized() * MaxDistance;
             ++Info.MoveCorrections;
             if (Info.MoveCorrections % CorrectionLogInterval == 1)
@@ -482,20 +490,21 @@ namespace Engine
             }
         }
 
-        // Y nunca dentro de una pared: el servidor tambien comprueba las colisiones.
+        //Y nunca dentro de una pared: el servidor también mira las colisiones con la misma Arena que el cliente.
         OutAccepted = GameArena->ResolveCircle(Target, GameRules::TankRadius);
         return true;
     }
 
+    //[CAMBIO TANQUES] Temporizadores de cada jugador: la cadencia de disparo y la cuenta atrás para reaparecer.
     void GameMode::UpdatePlayerTimers(float DeltaTime)
     {
-        // Con la partida acabada ya no hay cadencias ni reapariciones: el resultado es definitivo.
+        //Con la partida acabada ya no corre nada hasta la revancha.
         if (bMatchOver)
         {
             return;
         }
 
-        // "&" (referencia NO const): vamos a modificar el PlayerState que hay dentro del mapa.
+        //Con "&" (sin const) porque voy a cambiar el PlayerState de dentro del mapa.
         for (std::pair<const std::uint32_t, PlayerState>& Entry : Players)
         {
             PlayerState& State = Entry.second;
@@ -511,22 +520,23 @@ namespace Engine
                 State.RespawnTimer -= DeltaTime;
                 if (State.RespawnTimer <= 0.0f)
                 {
-                    RespawnPlayer(Entry.first); // No toca el mapa Players: se puede llamar aqui.
+                    RespawnPlayer(Entry.first); //RespawnPlayer no añade ni borra jugadores de Players, así que puedo llamarlo dentro del bucle.
                 }
             }
         }
     }
 
+    //[CAMBIO TANQUES] Impactos de las balas. Se calculan en el servidor, como dice el enunciado para los choques que afectan a la partida.
     void GameMode::UpdateProjectiles()
     {
-        // Como en OnClientDisconnected: primero decidimos que balas sobran y DESPUES las borramos.
+        //Igual que en OnClientDisconnected: primero apunto qué balas sobran y luego las borro.
         std::vector<std::uint32_t> ToRemove;
 
         for (const std::pair<const std::uint32_t, Projectile*>& Entry : Projectiles)
         {
             const Projectile& Bullet = *Entry.second;
 
-            // Ha rebotado demasiado o lleva mucho tiempo volando.
+            //Ha rebotado demasiado o lleva mucho tiempo volando (lo marca su ProjectileMovementComponent).
             if (Bullet.IsExpired())
             {
                 ToRemove.push_back(Entry.first);
@@ -535,7 +545,7 @@ namespace Engine
 
             if (bMatchOver)
             {
-                continue; // Con la partida acabada, las balas ya no hacen dano.
+                continue; //Con la partida acabada las balas ya no hacen daño.
             }
 
             for (const std::pair<const std::uint32_t, Tank*>& TankEntry : Tanks)
@@ -546,7 +556,7 @@ namespace Engine
                     continue;
                 }
 
-                // Tu propia bala no te da al salir del canon... pero SI despues de rebotar.
+                //Tu propia bala no te da al salir del cañón, pero sí después de rebotar. Forma parte del giro: si calculas mal el rebote te la comes tú.
                 const bool bOwnBullet = (TankEntry.first == Bullet.GetOwnerId());
                 if (bOwnBullet && Bullet.GetBounceCount() == 0)
                 {
@@ -557,7 +567,7 @@ namespace Engine
                 {
                     ApplyHit(Bullet.GetOwnerId(), TankEntry.first);
                     ToRemove.push_back(Entry.first);
-                    break; // Una bala solo puede dar a un tanque.
+                    break; //Una bala solo le puede dar a un tanque.
                 }
             }
         }
@@ -568,6 +578,7 @@ namespace Engine
         }
     }
 
+    //[CAMBIO TANQUES] Qué pasa cuando una bala da a un tanque: vida, puntos, rey y victoria. Lo decide todo el servidor y lo manda por TCP.
     void GameMode::ApplyHit(std::uint32_t ShooterId, std::uint32_t VictimId)
     {
         Tank* Victim = FindTank(VictimId);
@@ -576,7 +587,7 @@ namespace Engine
             return;
         }
 
-        // 1) Vida: la decide el servidor y se la cuenta a todos.
+        //1) Vida.
         HealthComponent& VictimHealth = Victim->GetHealth();
         const bool bJustDied = VictimHealth.ApplyDamage(GameRules::ProjectileDamage);
         Driver.SendReliable(AllConnections, MakeHealthChangedMessage(VictimId, VictimHealth.GetHealth()));
@@ -586,12 +597,12 @@ namespace Engine
             const std::unordered_map<std::uint32_t, PlayerState>::iterator VictimState = Players.find(VictimId);
             if (VictimState != Players.end())
             {
-                VictimState->second.RespawnTimer = GameRules::RespawnDelay;
+                VictimState->second.RespawnTimer = GameRules::RespawnDelay; //Empieza la cuenta atrás para reaparecer.
             }
             std::printf("[Server] El jugador %u ha caido (reaparece en %.0f s)\n", static_cast<unsigned>(VictimId), static_cast<double>(GameRules::RespawnDelay));
         }
 
-        // 2) Puntos. Dispararse a uno mismo (por un rebote) quita vida pero no da puntos.
+        //2) Puntos. Si te das con tu propio rebote pierdes vida pero nadie gana puntos.
         if (ShooterId == VictimId)
         {
             std::printf("[Server] El jugador %u se ha dado con su propio rebote\n", static_cast<unsigned>(VictimId));
@@ -600,33 +611,35 @@ namespace Engine
 
         if (Players.find(ShooterId) == Players.end())
         {
-            return; // El tirador ya se ha desconectado.
+            return; //El que disparó ya se ha desconectado.
         }
 
-        // 3) EL GIRO: dar al rey vale doble y le roba la corona.
+        //3) El giro del Rey de la Arena: darle al rey vale doble y le quitas la corona.
         const bool bVictimWasKing = (VictimId == KingId);
         AddScore(ShooterId, bVictimWasKing ? GameRules::KingHitPoints : GameRules::HitPoints);
 
         if (bVictimWasKing || KingId == GameRules::NoKing)
         {
-            SetKing(ShooterId); // El primero en puntuar es coronado; despues, quien golpee al rey.
+            SetKing(ShooterId); //El primero en puntuar se lleva la corona, y luego se la lleva quien le dé al rey.
         }
 
-        // 4) Victoria.
+        //4) Victoria (R8).
         if (Players[ShooterId].Score >= GameRules::TargetScore)
         {
             EndMatch(ShooterId);
         }
     }
 
+    //[CAMBIO TANQUES] Suma los puntos y se lo dice a todos con ScoreChanged.
     void GameMode::AddScore(std::uint32_t PlayerId, std::uint16_t Points)
     {
         PlayerState& State = Players[PlayerId];
-        State.Score = static_cast<std::uint16_t>(State.Score + Points);
+        State.Score = static_cast<std::uint16_t>(State.Score + Points); //El static_cast hace falta porque al sumar dos uint16_t C++ los pasa a int.
         Driver.SendReliable(AllConnections, MakeScoreChangedMessage(PlayerId, State.Score));
         std::printf("[Server] Jugador %u: %u puntos\n", static_cast<unsigned>(PlayerId), static_cast<unsigned>(State.Score));
     }
 
+    //[CAMBIO TANQUES] Cambia el rey y avisa con KingChanged (solo si cambia de verdad, para no repetir mensajes).
     void GameMode::SetKing(std::uint32_t NewKingId)
     {
         if (NewKingId == KingId)
@@ -639,6 +652,7 @@ namespace Engine
         std::printf("[Server] Nuevo rey de la arena: jugador %u\n", static_cast<unsigned>(KingId));
     }
 
+    //[CAMBIO TANQUES] Cuando se va el rey, la corona pasa al que más puntos tenga.
     void GameMode::ChooseKingByScore()
     {
         std::uint32_t BestPlayer = GameRules::NoKing;
@@ -646,8 +660,7 @@ namespace Engine
 
         for (const std::pair<const std::uint32_t, PlayerState>& Entry : Players)
         {
-            // ">" estricto y, si empatan, el id mas bajo: asi el resultado no depende del orden
-            // (que en un unordered_map no esta garantizado).
+            //">" estricto y, si empatan, el id más bajo, para que el resultado no dependa del orden del unordered_map.
             const bool bBetter = Entry.second.Score > BestScore
                 || (Entry.second.Score == BestScore && BestScore > 0 && Entry.first < BestPlayer);
             if (bBetter)
@@ -657,7 +670,7 @@ namespace Engine
             }
         }
 
-        // Nadie tiene puntos: no hay rey (y KingId puede seguir siendo el del que se fue).
+        //Si nadie tiene puntos no hay rey. No uso SetKing porque KingId puede ser todavía el del que se ha ido y tengo que avisar igual.
         if (BestPlayer == GameRules::NoKing)
         {
             KingId = GameRules::NoKing;
@@ -668,6 +681,7 @@ namespace Engine
         SetKing(BestPlayer);
     }
 
+    //[CAMBIO TANQUES] Reaparición: vida llena y a la esquina más alejada.
     void GameMode::RespawnPlayer(std::uint32_t PlayerId)
     {
         Tank* PlayerTank = FindTank(PlayerId);
@@ -680,7 +694,7 @@ namespace Engine
         PlayerTank->GetHealth().ResetHealth();
         PlayerTank->TeleportTo(SpawnPosition, GameArena->GetCenter());
 
-        // Hasta que su cliente se entere, se ignoran sus ServerMove viejos (ver ValidateMove).
+        //Hasta que su cliente se entere, ignoro sus ServerMove viejos (ver ValidateMove).
         const std::unordered_map<std::uint32_t, PlayerState>::iterator State = Players.find(PlayerId);
         if (State != Players.end())
         {
@@ -690,12 +704,12 @@ namespace Engine
             State->second.LastMoveTime = MatchClock;
         }
 
-        // Hay que AVISAR al dueno: su cliente ignora el WorldState para su propio tanque
-        // (AutonomousProxy) y, si no lo supiera, su siguiente ServerMove desharia el cambio.
+        //Hay que avisar al dueño: su cliente ignora el WorldState para su propio tanque y, si no se lo dijera, su siguiente ServerMove desharía el cambio (lo avisa el enunciado en el apartado 4.1).
         Driver.SendReliable(AllConnections, MakePlayerRespawnMessage(PlayerId, SpawnPosition));
         std::printf("[Server] El jugador %u reaparece\n", static_cast<unsigned>(PlayerId));
     }
 
+    //[CAMBIO TANQUES] Fin de partida: el servidor decide el ganador y todos se enteran con MatchOver (R8).
     void GameMode::EndMatch(std::uint32_t InWinnerId)
     {
         bMatchOver = true;
@@ -706,15 +720,15 @@ namespace Engine
             static_cast<unsigned>(WinnerId), static_cast<double>(GameRules::RestartDelay));
     }
 
+    //[CAMBIO TANQUES] Extra de reinicio de partida: la revancha empieza sola unos segundos después del final.
     void GameMode::RestartMatch()
     {
-        // 1) Primero el aviso: asi los clientes salen del "fin de partida" ANTES de recibir el
-        //    resto (TCP garantiza que los mensajes llegan en este mismo orden).
+        //1) Primero el aviso, para que los clientes salgan del fin de partida antes de recibir lo demás. Por TCP los mensajes llegan en este mismo orden.
         bMatchOver = false;
         WinnerId = 0;
         Driver.SendReliable(AllConnections, MakeMatchRestartMessage());
 
-        // 2) Fuera las balas que quedaran en el aire.
+        //2) Quito las balas que quedaran en el aire.
         std::vector<std::uint32_t> AllProjectiles;
         for (const std::pair<const std::uint32_t, Projectile*>& Entry : Projectiles)
         {
@@ -725,7 +739,7 @@ namespace Engine
             RemoveProjectileEverywhere(ProjectileId);
         }
 
-        // 3) Nadie es rey y todos vuelven a 0 puntos.
+        //3) Nadie es rey y todos vuelven a 0.
         KingId = GameRules::NoKing;
         Driver.SendReliable(AllConnections, MakeKingChangedMessage(KingId));
 
@@ -736,7 +750,7 @@ namespace Engine
             Driver.SendReliable(AllConnections, MakeScoreChangedMessage(Entry.first, Entry.second.Score));
         }
 
-        // 4) Todos reaparecen con la vida llena (RespawnPlayer no modifica el mapa Tanks).
+        //4) Todos reaparecen con la vida llena (RespawnPlayer no añade ni borra tanques de Tanks).
         for (const std::pair<const std::uint32_t, Tank*>& Entry : Tanks)
         {
             RespawnPlayer(Entry.first);
@@ -745,22 +759,23 @@ namespace Engine
         std::printf("[Server] *** REVANCHA: empieza una nueva partida ***\n");
     }
 
+    //[CAMBIO TANQUES] Destruye la bala en el servidor y avisa a todos con DestroyActor.
     void GameMode::RemoveProjectileEverywhere(std::uint32_t NetId)
     {
         DestroyProjectile(NetId);
         Driver.SendReliable(AllConnections, MakeDestroyMessage(NetId));
     }
 
+    //[CAMBIO TANQUES] Elijo la esquina más lejos de los demás tanques vivos para no aparecer delante de nadie. Si no hay nadie, una esquina según el id.
     Vector2 GameMode::ChooseSpawnPoint(std::uint32_t PlayerId) const
     {
-        // Elegimos la esquina MAS LEJANA a los demas tanques vivos (para no aparecer en la cara
-        // de nadie). Si no hay nadie, una esquina segun el id del jugador.
         const std::array<Vector2, 4>& SpawnPoints = GameArena->GetSpawnPoints();
         std::size_t BestIndex = (PlayerId - 1) % SpawnPoints.size();
-        float BestDistance = -1.0f; // Cualquier distancia real (>= 0) la supera.
+        float BestDistance = -1.0f; //Empiezo en -1 para que cualquier distancia real sea mayor.
 
         for (std::size_t Index = 0; Index < SpawnPoints.size(); ++Index)
         {
+            //Para cada esquina miro el enemigo más cercano y me quedo con la esquina donde ese enemigo está más lejos.
             float ClosestEnemy = std::numeric_limits<float>::max();
             bool bAnyEnemy = false;
 
@@ -789,6 +804,7 @@ namespace Engine
         return SpawnPoints[BestIndex];
     }
 
+    //[CAMBIO TANQUES] Cuántas balas tiene un jugador en el aire, para el límite de MaxProjectilesPerPlayer.
     int GameMode::CountProjectilesOf(std::uint32_t OwnerId) const
     {
         int Count = 0;
@@ -817,7 +833,7 @@ namespace Engine
 
         Driver.SetLocalPlayerId(PlayerId);
         std::printf("[Client] Welcome: soy el jugador %u. WASD/flechas: mover | Espacio: disparar\n", static_cast<unsigned>(PlayerId));
-        RefreshHud();
+        RefreshHud(); //[CAMBIO TANQUES] Ya sé quién soy, así que el HUD puede poner "Eres el jugador N".
     }
 
     void GameMode::OnSpawnActor(NetReader& Reader)
@@ -829,8 +845,8 @@ namespace Engine
             return;
         }
 
-        // Idempotente: si ya existe, se ignora. Un mensaje que puede repetirse no debe crear
-        // dos copias del mismo actor.
+        // Idempotente: si ya existe, se ignora. Defensa tipica en red: un mensaje que puede
+        // repetirse no debe crear dos copias del mismo actor.
         if (FindTank(NetId) != nullptr)
         {
             return;
@@ -838,18 +854,19 @@ namespace Engine
 
         if (NetId == Driver.GetLocalPlayerId())
         {
-            // Mi tanque. AutonomousProxy: lo muevo YO (PlayerController) y el servidor me sigue.
+            // Mi personaje. AutonomousProxy: lo muevo YO (PlayerController) y el servidor se limita a seguirme.
+            //[CAMBIO TANQUES] Ahora es un Tank y al PlayerController le paso también la Arena y el NetDriver. Me guardo su puntero para quitar el disparo al acabar la partida.
             Tank* LocalTank = SpawnTank(NetId, Position, NetRole::AutonomousProxy);
             LocalController = GameScene.GetRoot().AddChild(
                 std::make_unique<PlayerController>(*LocalTank, *GameArena, Driver, GameRules::TankSpeed));
         }
         else
         {
-            // Tanque de otro jugador. SimulatedProxy: solo reproduce lo que el servidor dice.
+            // Personaje de otro jugador. SimulatedProxy: solo reproduce lo que el servidor dice.
             SpawnTank(NetId, Position, NetRole::SimulatedProxy);
         }
 
-        // try_emplace solo inserta si no existia (los puntos reales llegaran con ScoreChanged).
+        //[CAMBIO TANQUES] Lo apunto en el marcador con 0. try_emplace solo lo mete si no estaba, porque los puntos de verdad llegan con ScoreChanged.
         Scores.try_emplace(NetId, static_cast<std::uint16_t>(0));
         std::printf("[Client] Aparece el tanque del jugador %u\n", static_cast<unsigned>(NetId));
         RefreshHud();
@@ -863,22 +880,21 @@ namespace Engine
             return;
         }
 
-        // [CAMBIO TANQUES] DestroyActor sirve para tanques Y balas (sus NetId no se solapan).
+        //[CAMBIO TANQUES] Ahora DestroyActor vale para tanques y balas (no se mezclan porque las balas empiezan en 1000).
         if (Projectiles.find(NetId) != Projectiles.end())
         {
             DestroyProjectile(NetId);
             return;
         }
 
-        // Nunca destruimos NUESTRO tanque por orden de la red: el PlayerController guarda una
+        // Nunca destruimos NUESTRO personaje por orden de la red: el PlayerController guarda una
         // referencia a el y quedaria colgando.
         if (NetId == Driver.GetLocalPlayerId())
         {
             return;
         }
 
-        // Si era el rey, su corona (hija suya) se destruye con el: olvidamos el puntero ANTES
-        // para no quedarnos apuntando a memoria liberada.
+        //[CAMBIO TANQUES] Si era el rey, su corona (que es hija suya) se destruye con él, así que pongo el puntero a nullptr antes para no apuntar a memoria borrada.
         if (NetId == KingId)
         {
             CurrentCrown = nullptr;
@@ -890,6 +906,7 @@ namespace Engine
         RefreshHud();
     }
 
+    //[CAMBIO TANQUES] El servidor ha creado una bala: creo mi copia (SimulatedProxy).
     void GameMode::OnSpawnProjectile(NetReader& Reader)
     {
         std::uint32_t NetId = 0;
@@ -902,14 +919,14 @@ namespace Engine
 
         if (Projectiles.find(NetId) != Projectiles.end())
         {
-            return; // Idempotente.
+            return; //Si ya existe la ignoro, igual que en OnSpawnActor.
         }
 
-        // El cliente NO simula la bala (no llama a EnableServerMovement): solo la dibuja donde
-        // diga el servidor.
+        //El cliente no mueve la bala (no llama a EnableServerMovement), solo la dibuja donde diga el servidor.
         SpawnProjectileActor(NetId, OwnerId, Position, NetRole::SimulatedProxy);
     }
 
+    //[CAMBIO TANQUES] El servidor me dice la vida de un tanque: copio el valor y actualizo lo que se ve. El cliente nunca la calcula.
     void GameMode::OnHealthChanged(NetReader& Reader)
     {
         std::uint32_t PlayerId = 0;
@@ -929,7 +946,7 @@ namespace Engine
         PlayerTank->RefreshHealthVisuals();
         if (bMatchOver && PlayerId != WinnerId)
         {
-            PlayerTank->ShowAsDefeated(); // Tras el final, los perdedores siguen grises.
+            PlayerTank->ShowAsDefeated(); //Si la partida ya acabó, los que perdieron siguen grises aunque les llegue un cambio de vida.
         }
 
         if (PlayerTank->IsDead())
@@ -943,6 +960,7 @@ namespace Engine
         }
     }
 
+    //[CAMBIO TANQUES] Puntos nuevos de un jugador: los guardo y los enseño en la consola y en el HUD.
     void GameMode::OnScoreChanged(NetReader& Reader)
     {
         std::uint32_t PlayerId = 0;
@@ -957,6 +975,7 @@ namespace Engine
         RefreshHud();
     }
 
+    //[CAMBIO TANQUES] Hay un rey nuevo (o ninguno): muevo la corona.
     void GameMode::OnKingChanged(NetReader& Reader)
     {
         std::uint32_t NewKingId = 0;
@@ -974,6 +993,7 @@ namespace Engine
         RefreshHud();
     }
 
+    //[CAMBIO TANQUES] El servidor ha hecho reaparecer a un jugador.
     void GameMode::OnPlayerRespawn(NetReader& Reader)
     {
         std::uint32_t PlayerId = 0;
@@ -989,18 +1009,18 @@ namespace Engine
             return;
         }
 
-        // Teletransporte (ver Tank::TeleportTo). En MI tanque esto es lo que manda: el servidor
-        // me ha movido y mi siguiente ServerMove ya saldra desde aqui.
+        //Teletransporte (ver Tank::TeleportTo). En mi tanque esto es lo que vale: el servidor me ha movido y mi siguiente ServerMove ya sale desde aquí.
         PlayerTank->GetHealth().ResetHealth();
         PlayerTank->TeleportTo(Position, GameArena->GetCenter());
         PlayerTank->RefreshHealthVisuals();
 
         if (GameHud != nullptr && PlayerId == Driver.GetLocalPlayerId() && !bMatchOver)
         {
-            GameHud->SetCenterMessage(""); // Fuera el "te han dado".
+            GameHud->SetCenterMessage(""); //Quito el "te han dado".
         }
     }
 
+    //[CAMBIO TANQUES] Fin de partida (R8): el resultado sale en pantalla y en consola, y los que pierden se quedan grises.
     void GameMode::OnMatchOver(NetReader& Reader)
     {
         std::uint32_t InWinnerId = 0;
@@ -1012,7 +1032,6 @@ namespace Engine
         bMatchOver = true;
         WinnerId = InWinnerId;
 
-        // Resultado visible para todos: los perdedores se quedan grises.
         for (const std::pair<const std::uint32_t, Tank*>& Entry : Tanks)
         {
             if (Entry.first != WinnerId)
@@ -1038,12 +1057,13 @@ namespace Engine
         }
     }
 
+    //[CAMBIO TANQUES] Empieza la revancha: lo dejo todo como al principio.
     void GameMode::OnMatchRestart()
     {
         bMatchOver = false;
         WinnerId = 0;
 
-        // Todos recuperan su color (los PlayerRespawn que vienen detras les llenan la vida).
+        //Todos vuelven a su color (los PlayerRespawn que llegan después les llenan la vida).
         for (const std::pair<const std::uint32_t, Tank*>& Entry : Tanks)
         {
             Entry.second->RefreshHealthVisuals();
@@ -1063,9 +1083,10 @@ namespace Engine
         RefreshHud();
     }
 
+    //[CAMBIO TANQUES] Cambia la corona de tanque. En realidad no la muevo: quito la vieja y creo otra, así no tengo que cambiar un hijo de padre.
     void GameMode::MoveCrownTo(std::uint32_t NewKingId)
     {
-        // Quitamos la corona del rey anterior (RemoveChild la destruye).
+        //Quito la corona del rey anterior (RemoveChild la destruye).
         if (CurrentCrown != nullptr)
         {
             if (Actor* OldKing = CurrentCrown->GetParent())
@@ -1077,13 +1098,14 @@ namespace Engine
 
         KingId = NewKingId;
 
-        // Y creamos una nueva colgando del tanque del rey nuevo (hija: le sigue a todas partes).
+        //Y creo otra colgando del tanque del nuevo rey, que al ser su hija le sigue a todas partes.
         if (Tank* NewKing = FindTank(NewKingId))
         {
             CurrentCrown = NewKing->AddChild(std::make_unique<Crown>(GameRules::TankRadius));
         }
     }
 
+    //[CAMBIO TANQUES] El marcador también sale por consola (con printf, como el resto de mensajes del engine) por si no hay HUD.
     void GameMode::PrintScoreboard() const
     {
         std::printf("[Client] Marcador (meta %u):", static_cast<unsigned>(GameRules::TargetScore));
@@ -1095,9 +1117,10 @@ namespace Engine
         std::printf("\n");
     }
 
+    //[CAMBIO TANQUES] Extra de texto en pantalla: carga la fuente y crea el HUD.
     void GameMode::CreateHud()
     {
-        // make_shared: la fuente sera COMPARTIDA por todos los textos del HUD (ver TextRenderComponent).
+        //std::make_shared porque la fuente la comparten todos los textos del HUD (ver TextRenderComponent).
         std::shared_ptr<sf::Font> HudFont = std::make_shared<sf::Font>();
 
         for (const char* Path : HudFontPaths)
@@ -1110,10 +1133,11 @@ namespace Engine
             }
         }
 
-        // Sin fuente el juego sigue funcionando: el marcador se ve en la consola.
+        //Sin fuente el juego funciona igual y el marcador se ve en la consola.
         std::printf("[Client] No se encontro la fuente del HUD (Assets/): marcador solo por consola\n");
     }
 
+    //[CAMBIO TANQUES] Vuelve a escribir el HUD con lo que hay ahora. Lo llamo cada vez que llega un mensaje que cambia algo de lo que se ve.
     void GameMode::RefreshHud()
     {
         if (GameHud == nullptr)
@@ -1123,7 +1147,7 @@ namespace Engine
 
         const std::uint32_t LocalId = Driver.GetLocalPlayerId();
 
-        // Marcador: "Meta 10   |   J1: 3 (rey)    J2: 1 (tu)"
+        //Queda algo así: "Meta 10   |   J1: 3 (rey)    J2: 1 (tu)".
         std::string ScoreLine = "Meta " + std::to_string(GameRules::TargetScore) + "   |  ";
         for (const std::pair<const std::uint32_t, std::uint16_t>& Entry : Scores)
         {
@@ -1140,6 +1164,7 @@ namespace Engine
         }
         GameHud->SetScoreLine(ScoreLine);
 
+        //Hasta que llega el Welcome, LocalId vale 0 y todavía no sé quién soy.
         GameHud->SetInfoLine(LocalId == 0
             ? "Conectando con el servidor..."
             : "Eres el jugador " + std::to_string(LocalId) + "   |   WASD / flechas: mover   |   Espacio: disparar   |   Dar al rey vale doble");
@@ -1150,6 +1175,7 @@ namespace Engine
     //  COMUN
     // =========================================================================================
 
+    //[CAMBIO TANQUES] Es el SpawnCharacter del proyecto base adaptado al Tank: crea el actor, lo cuelga de la escena, lo guarda en el mapa y lo registra para replicarse.
     Tank* GameMode::SpawnTank(std::uint32_t NetId, const Vector2& Position, NetRole Role)
     {
         std::unique_ptr<Tank> NewTank = std::make_unique<Tank>("Player" + std::to_string(NetId), GetPlayerColor(NetId));
@@ -1157,7 +1183,7 @@ namespace Engine
         NewTank->SetNetId(NetId);
         NewTank->SetNetRole(Role);
 
-        // Al aparecer, el canon mira hacia el centro de la arena (igual en todas las maquinas).
+        //Al aparecer el cañón mira al centro de la arena (igual en todas las máquinas). TeleportTo además pone la posición replicada, que es donde empieza la interpolación.
         NewTank->TeleportTo(Position, GameArena->GetCenter());
 
         Tank* RawPointer = GameScene.GetRoot().AddChild(std::move(NewTank));
@@ -1166,6 +1192,7 @@ namespace Engine
         return RawPointer;
     }
 
+    //[CAMBIO TANQUES] Es el DestroyCharacter del proyecto base adaptado al Tank.
     void GameMode::DestroyTank(std::uint32_t NetId)
     {
         const std::unordered_map<std::uint32_t, Tank*>::iterator Found = Tanks.find(NetId);
@@ -1180,6 +1207,7 @@ namespace Engine
         Tanks.erase(Found);
     }
 
+    //[CAMBIO TANQUES] Lo mismo para las balas. Solo las creo desde HandleNetEvent y GameMode::Tick, nunca en mitad del recorrido del árbol.
     Projectile* GameMode::SpawnProjectileActor(std::uint32_t NetId, std::uint32_t OwnerId, const Vector2& Position, NetRole Role)
     {
         std::unique_ptr<Projectile> NewProjectile = std::make_unique<Projectile>(OwnerId, GetPlayerColor(OwnerId));
@@ -1187,16 +1215,17 @@ namespace Engine
         NewProjectile->SetNetId(NetId);
         NewProjectile->SetNetRole(Role);
         NewProjectile->GetTransform().SetPosition(Position);
-        NewProjectile->SetReplicatedPosition(Position);
+        NewProjectile->SetReplicatedPosition(Position); // Punto de partida de la interpolacion.
 
         Projectile* RawPointer = GameScene.GetRoot().AddChild(std::move(NewProjectile));
         Projectiles[NetId] = RawPointer;
 
-        // Registrada: su posicion viaja en el WorldState (UDP) igual que la de los tanques.
+        //Al registrarla, su posición va en el WorldState (UDP) como la de los tanques, sin escribir ningún mensaje nuevo.
         Driver.RegisterReplicatedActor(*RawPointer);
         return RawPointer;
     }
 
+    //[CAMBIO TANQUES] Igual que DestroyTank: primero se desregistra y luego se destruye.
     void GameMode::DestroyProjectile(std::uint32_t NetId)
     {
         const std::unordered_map<std::uint32_t, Projectile*>::iterator Found = Projectiles.find(NetId);
@@ -1210,6 +1239,7 @@ namespace Engine
         Projectiles.erase(Found);
     }
 
+    //[CAMBIO TANQUES] Busca un tanque por su NetId. Uso find y no Tanks[NetId] porque la función es const y [] crearía una entrada vacía.
     Tank* GameMode::FindTank(std::uint32_t NetId) const
     {
         const std::unordered_map<std::uint32_t, Tank*>::const_iterator Found = Tanks.find(NetId);

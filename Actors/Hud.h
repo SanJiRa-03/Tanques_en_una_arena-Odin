@@ -7,40 +7,32 @@
 
 namespace sf
 {
-    class Font;
+    class Font; //Declaro sf::Font aquí porque solo la uso dentro de un shared_ptr.
 }
 
 namespace Engine
 {
     class TextRenderComponent;
 
-    // ACTOR PROPIO (extra "texto en pantalla"), SOLO EN EL CLIENTE: el HUD.
-    //
-    //   Root
-    //    `- Hud
-    //        |- ScoreLabel   (marcador, sobre la pared de arriba)
-    //        |- CenterLabel  (avisos grandes: "te han dado", ganador...)
-    //        `- InfoLabel    (quien eres y los controles, sobre la pared de abajo)
-    //
-    // Cada linea es un actor hijo con su TextRenderComponent, porque un componente se dibuja en
-    // la posicion de su actor: para tener textos en sitios distintos hacen falta actores distintos.
-    //
-    // No decide NADA: el GameMode le dice que mostrar cuando llega un mensaje del servidor.
+    //[CAMBIO TANQUES] Actor propio (extra de texto en pantalla), solo existe en el cliente: el HUD.
+    //Root -> Hud -> ScoreLabel (marcador, arriba), CenterLabel (avisos grandes como "te han dado" o el ganador) e InfoLabel (quién eres y los controles, abajo).
+    //Cada línea es un actor hijo con su TextRenderComponent, porque en Odin un componente se dibuja donde está su actor y yo necesitaba los textos en sitios distintos.
+    //No decide nada, solo enseña lo que le dice el GameMode cuando llega un mensaje del servidor.
     class Hud : public Actor
     {
     public:
+        //El shared_ptr lo recibo por valor porque el Hud se lo queda para sus textos (por valor + std::move, que es lo que pide el enunciado para lo que se guarda).
         explicit Hud(std::shared_ptr<const sf::Font> InFont);
 
         void SetScoreLine(const std::string& Utf8Text);
         void SetInfoLine(const std::string& Utf8Text);
-        void SetCenterMessage(const std::string& Utf8Text); // "" = sin mensaje
+        void SetCenterMessage(const std::string& Utf8Text); //Con un texto vacío ("") se quita el mensaje.
 
     private:
-        // Crea un hijo con un texto en Position y devuelve su componente.
+        //Crea un hijo con un texto en Position y me devuelve su componente.
         TextRenderComponent* AddLabel(std::string InName, const Vector2& Position, unsigned int CharacterSize, const std::shared_ptr<const sf::Font>& InFont);
 
-        // Raw pointers NO propietarios: los componentes los poseen los actores hijos, que a su
-        // vez posee el Hud. Viven lo mismo que el Hud.
+        //Punteros que no son dueños: los componentes son de los actores hijos y esos hijos son del Hud, así que viven lo mismo que él.
         TextRenderComponent* ScoreText = nullptr;
         TextRenderComponent* CenterText = nullptr;
         TextRenderComponent* InfoText = nullptr;

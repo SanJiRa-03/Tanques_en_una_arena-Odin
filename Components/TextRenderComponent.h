@@ -2,7 +2,7 @@
 
 #include "Components/RenderComponent.h"
 
-// Completos: sf::Text se guarda POR VALOR como miembro.
+//Los incluyo enteros porque guardo un sf::Text por valor y el compilador necesita saber cuánto ocupa.
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/Font.hpp>
 #include <SFML/Graphics/Text.hpp>
@@ -12,30 +12,24 @@
 
 namespace Engine
 {
-    // COMPONENTE PROPIO 5 (extra "texto en pantalla"): dibuja un texto centrado en la posicion
-    // de su actor. Lo usa el HUD del cliente (marcador, avisos, ganador).
-    //
-    // PROPIEDAD DE LA FUENTE: un sf::Text solo guarda un puntero a su sf::Font, asi que la
-    // fuente tiene que vivir MAS que todos los textos que la usan. Como la comparten varios
-    // componentes (y el HUD), usamos std::shared_ptr: la fuente se destruye cuando muere el
-    // ultimo que la usa, sea quien sea. Es el caso tipico de propiedad COMPARTIDA (con un solo
-    // dueno claro bastaria unique_ptr). Es const: nadie modifica la fuente.
+    //[CAMBIO TANQUES] Componente propio (extra de texto en pantalla): dibuja un texto centrado en su actor. Lo usa el HUD para el marcador, los avisos y el ganador.
+    //Hereda de RenderComponent como CircleRenderComponent y RectangleRenderComponent, así el engine lo dibuja con todo lo demás sin tocar el Render.
+    //La fuente: un sf::Text solo guarda un puntero a su sf::Font, así que la fuente tiene que vivir más que los textos.
+    //Como la usan varios textos, va en un std::shared_ptr y se borra cuando deja de usarla el último. Es el único sitio del proyecto donde hay propiedad compartida.
+    //const porque nadie cambia la fuente después de cargarla.
     class TextRenderComponent : public RenderComponent
     {
     public:
         TextRenderComponent(Actor& InOwner, std::shared_ptr<const sf::Font> InFont, unsigned int InCharacterSize, const sf::Color& InColor = sf::Color::White);
 
-        // El texto se interpreta como UTF-8. El juego solo usa ASCII (como el resto del motor:
-        // asi no depende de como guarde Visual Studio los acentos), pero el componente admite
-        // acentos si algun dia se cargan textos desde un fichero.
+        //El texto se lee como UTF-8. Los textos del juego los escribí sin tildes para no depender de cómo guarde Visual Studio los ficheros, pero el componente las aceptaría.
         void SetText(const std::string& Utf8Text);
         void SetFillColor(const sf::Color& NewColor);
 
         void Render(sf::RenderWindow& Window) override;
 
     private:
-        // ORDEN IMPORTANTE: los miembros se construyen en el orden en que se declaran (y se
-        // destruyen al reves). Font va ANTES que Text: se crea primero y se destruye despues.
+        //El orden importa: los miembros se crean en el orden en que están declarados y se destruyen al revés. Font va antes que Text para crearse antes y destruirse después.
         std::shared_ptr<const sf::Font> Font;
         sf::Text Text;
     };

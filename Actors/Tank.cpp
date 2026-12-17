@@ -12,37 +12,38 @@ namespace Engine
 {
     namespace
     {
-        // Por debajo de este movimiento por frame consideramos que el tanque esta quieto (y no
-        // giramos el canon por culpa de la ultima correccion minima de la interpolacion).
+        //Si se mueve menos que esto en un frame lo tomo como quieto, para que el cañón no se mueva por los últimos pasitos de la interpolación.
         constexpr float MinAimMovementSquared = 0.25f;
 
-        const sf::Color DeadColor(80, 80, 80);
+        const sf::Color DeadColor(80, 80, 80); //Gris para cuando el tanque está caído o ha perdido.
     }
 
     Tank::Tank(std::string InName, const sf::Color& InColor)
-        : Character(std::move(InName), GameRules::TankRadius, InColor) // Primero la base.
+        : Character(std::move(InName), GameRules::TankRadius, InColor) //Primero se construye la clase base.
         , BaseColor(InColor)
     {
-        // Character ya ha anadido el CircleRenderComponent: lo buscamos para poder cambiarle
-        // el color mas tarde. GetComponent<T> devuelve nullptr si no existe (aqui siempre existe).
+        //El CircleRenderComponent ya lo añade Character, así que lo busco para poder cambiarle el color luego. GetComponent devuelve nullptr si no existe, pero aquí siempre existe.
         Body = GetComponent<CircleRenderComponent>();
 
         Collider = &AddComponent<ColliderComponent>(GameRules::TankRadius);
         Health = &AddComponent<HealthComponent>(GameRules::TankMaxHealth);
 
-        // Hijos: se crean con make_unique y se CEDEN al arbol (std::move dentro de AddChild).
+        //Los hijos los creo con std::make_unique y se los paso al árbol con AddChild, que me devuelve un puntero normal para usarlos.
         Turret = AddChild(std::make_unique<TankTurret>(GameRules::TankRadius));
         Bar = AddChild(std::make_unique<HealthBar>(GameRules::TankRadius));
     }
 
-    void Tank::OnTick(float /*DeltaTime*/)
+    void Tank::OnTick(float DeltaTime)
     {
+        //Primero llamo a la interpolación de Character, que es la del proyecto base. Si no, al sobrescribir OnTick los tanques de los demás se quedarían quietos.
+        Character::OnTick(DeltaTime);
+
         if (GetNetRole() != NetRole::SimulatedProxy)
         {
             return;
         }
 
-        // Cuanto se ha movido desde el frame anterior. Si se mueve, el canon mira hacia alli.
+        //Cuánto se ha movido desde el frame anterior. Si se ha movido, el cañón mira hacia allí.
         const Vector2& CurrentPosition = GetTransform().GetPosition();
         const Vector2 Movement = CurrentPosition - LastPosition;
         const bool bCanCompare = bHasLastPosition;
@@ -58,9 +59,9 @@ namespace Engine
     void Tank::TeleportTo(const Vector2& NewPosition, const Vector2& LookAt)
     {
         GetTransform().SetPosition(NewPosition);
-        SetReplicatedPosition(NewPosition);
+        SetReplicatedPosition(NewPosition); //También es el punto de partida de la interpolación, como hacía SpawnCharacter en el GameMode del proyecto base.
 
-        // El salto no cuenta como "movimiento": si no, un tanque remoto giraria el canon hacia el.
+        //El salto no cuenta como movimiento; si no, el cañón de un tanque ajeno giraría hacia donde ha reaparecido.
         LastPosition = NewPosition;
         bHasLastPosition = true;
 
@@ -105,7 +106,7 @@ namespace Engine
     void Tank::RefreshHealthVisuals()
     {
         Bar->SetRatio(Health->GetHealthRatio());
-        Body->SetFillColor(Health->IsDead() ? DeadColor : BaseColor);
+        Body->SetFillColor(Health->IsDead() ? DeadColor : BaseColor); //Para cambiar el color añadí SetFillColor a CircleRenderComponent.
     }
 
     void Tank::ShowAsDefeated()

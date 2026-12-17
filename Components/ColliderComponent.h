@@ -1,48 +1,40 @@
 #pragma once
 
 #include "Components/Component.h"
-#include "Core/Vector2.h" // Completo: guardamos un Vector2 POR VALOR (HalfSize).
+#include "Core/Vector2.h" //Lo incluyo entero porque HalfSize es un Vector2 guardado por valor.
 
 #include <cstdint>
 
 namespace Engine
 {
-    // Forma de colision. "enum class" (no un enum normal) para que sus valores no se mezclen
-    // con otros nombres y no se conviertan solos a int.
+    //Forma de colisión. "enum class" (no un enum normal) para que sus valores no se mezclen con otros nombres y no se conviertan solos a int.
     enum class ColliderShape : std::uint8_t
     {
         Circle,
         Box
     };
 
-    // COMPONENTE PROPIO 1: "de que tamano y forma soy al chocar".
-    //
-    // El engine no expone el radio ni el tamano de las formas que dibuja (estan escondidos
-    // dentro de sf::CircleShape / sf::RectangleShape), asi que los guardamos aqui. Lo llevan
-    // los tanques (circulo), los proyectiles (circulo) y las paredes (caja).
-    //
-    // No declara Tick: es solo DATOS + consultas. Por eso HasCustomTick<ColliderComponent> es
-    // false y el Actor no pierde tiempo recorriendolo cada frame.
+    //[CAMBIO TANQUES] Componente propio: el tamaño y la forma de un actor para chocar.
+    //El engine no deja leer el radio ni el tamaño de las formas que dibuja (están dentro de sf::CircleShape / sf::RectangleShape), así que los guardo aquí, como sugiere el enunciado en el apartado 4.2.
+    //Lo llevan los tanques y las balas (círculo) y las paredes (caja).
+    //No tiene Tick porque solo guarda datos y responde preguntas, así HasCustomTick<ColliderComponent> es false y no se recorre cada frame.
     class ColliderComponent : public Component
     {
     public:
-        // Dos constructores (sobrecarga): uno para circulos y otro para cajas. El compilador
-        // elige cual usar segun el tipo del segundo argumento (float o Vector2).
-        // Sin "explicit": ambos necesitan al menos 2 argumentos.
+        //Dos constructores: uno para círculos y otro para cajas. El compilador elige uno según si le paso un float o un Vector2.
+        //No llevan explicit porque los dos tienen al menos 2 argumentos.
         ColliderComponent(Actor& InOwner, float InRadius);
         ColliderComponent(Actor& InOwner, const Vector2& InSize);
 
-        // Getters "const": solo consultan. Los numeros pequenos se devuelven POR VALOR; el
-        // Vector2 miembro, por referencia constante (ver Transform::GetPosition).
+        //Getters const porque solo consultan. Los números van por valor y el Vector2 por referencia const, como Transform::GetPosition.
         ColliderShape GetShape() const;
         float GetRadius() const;
         const Vector2& GetHalfSize() const;
 
-        // Centro en coordenadas de MUNDO (las formas se dibujan centradas en el actor).
-        // Por valor: se CALCULA a partir de la jerarquia, no existe guardado.
+        //Centro en coordenadas de mundo. Va por valor porque se calcula con la jerarquía, no está guardado.
         Vector2 GetCenter() const;
 
-        // true si este collider toca a otro (circulo-circulo o circulo-caja).
+        //Vale true si este collider toca a otro (puede ser círculo con círculo o círculo con caja).
         bool Overlaps(const ColliderComponent& Other) const;
 
     private:

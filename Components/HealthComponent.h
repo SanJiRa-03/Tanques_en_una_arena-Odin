@@ -6,33 +6,30 @@
 
 namespace Engine
 {
-    // COMPONENTE PROPIO 2: la vida de un actor.
-    //
-    // En el SERVIDOR es la vida "de verdad": solo el servidor llama a ApplyDamage (autoridad).
-    // En los CLIENTES es solo una copia para dibujar la barra: se rellena con SetHealth cuando
-    // llega el mensaje HealthChanged. Un cliente nunca decide que alguien ha perdido vida.
-    //
-    // Separarlo en un componente permite reutilizarlo en cualquier actor (hoy solo los tanques,
-    // pero podria tenerlo una torreta o un muro destructible) sin tocar su clase.
+    //[CAMBIO TANQUES] Componente propio: la vida de un actor.
+    //En el servidor es la vida de verdad, y solo el servidor llama a ApplyDamage porque es quien manda.
+    //En los clientes es una copia para pintar la barra; se rellena con SetHealth al llegar HealthChanged. Un cliente nunca decide que alguien pierde vida.
+    //Lo hice componente para poder ponérselo a cualquier actor sin tocar su clase (ahora solo lo usan los tanques).
+    //Es un std::uint8_t porque la vida nunca pasa de 3 y así ocupa 1 byte al mandarla por red.
     class HealthComponent : public Component
     {
     public:
         HealthComponent(Actor& InOwner, std::uint8_t InMaxHealth);
 
-        // Resta vida sin bajar de 0. Devuelve true si este golpe lo ha dejado a 0 (ha "caido").
+        //Quita vida sin bajar de 0. Devuelve true si este golpe le ha dejado a 0.
         bool ApplyDamage(std::uint8_t Amount);
 
-        // Vuelve a la vida maxima (al reaparecer).
+        //Vuelve a la vida máxima (al reaparecer).
         void ResetHealth();
 
-        // Copia directa del valor (la usa el cliente al recibir HealthChanged).
+        //Pone el valor tal cual (lo usa el cliente al recibir HealthChanged).
         void SetHealth(std::uint8_t NewHealth);
 
         std::uint8_t GetHealth() const;
         std::uint8_t GetMaxHealth() const;
         bool IsDead() const;
 
-        // 0.0 = sin vida, 1.0 = vida llena (para la barra de vida).
+        //0.0 = sin vida, 1.0 = vida llena (para la barra).
         float GetHealthRatio() const;
 
     private:

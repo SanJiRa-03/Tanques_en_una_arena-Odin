@@ -19,7 +19,7 @@ namespace Engine
 
         void Render(sf::RenderWindow& Window) override;
 
-        // [CAMBIO TANQUES] Cambiar el color en tiempo de juego (tanque caido = gris).
+        //[CAMBIO TANQUES] Para cambiar el color durante la partida (el tanque se pone gris al caer).
         void SetFillColor(const sf::Color& NewColor);
 
     private:

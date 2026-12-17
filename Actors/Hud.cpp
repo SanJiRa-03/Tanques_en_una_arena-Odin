@@ -5,8 +5,7 @@ namespace Engine
 {
     namespace
     {
-        // Las lineas de arriba y abajo van centradas SOBRE las paredes del borde (20 px de
-        // grosor), asi nunca tapan el juego. El aviso grande, en el centro de la arena.
+        //Las líneas de arriba y abajo van encima de las paredes del borde (miden 20 px), así no tapan el juego. El aviso grande va en el centro.
         const Vector2 ScorePosition{ 400.0f, 9.0f };
         const Vector2 CenterPosition{ 400.0f, 230.0f };
         const Vector2 InfoPosition{ 400.0f, 589.0f };
@@ -25,13 +24,13 @@ namespace Engine
 
     TextRenderComponent* Hud::AddLabel(std::string InName, const Vector2& Position, unsigned int CharacterSize, const std::shared_ptr<const sf::Font>& InFont)
     {
-        // Un Actor generico basta: toda su "personalidad" es el componente de texto.
+        //Me vale un Actor normal: lo único que tiene es el texto, así que no hice una clase para cada línea.
         std::unique_ptr<Actor> Label = std::make_unique<Actor>(std::move(InName));
         Label->GetTransform().SetPosition(Position);
 
-        // Cada componente guarda su PROPIA copia del shared_ptr (la fuente vive mientras haga falta).
+        //Cada componente se queda su copia del shared_ptr, y la fuente sigue viva mientras algún texto la use.
         TextRenderComponent& Text = Label->AddComponent<TextRenderComponent>(InFont, CharacterSize);
-        AddChild(std::move(Label));
+        AddChild(std::move(Label)); //El Hud pasa a ser el dueño de esta línea.
         return &Text;
     }
 

@@ -37,3 +37,5 @@ Gana quien llegue antes a 10 puntos. Cinco segundos después empieza la revancha
 - `Core/`: el engine (`GameMode` con las reglas, `NetDriver`, protocolo, colisiones).
 - `Game/GameRules.h`: todas las constantes del juego.
 - `Assets/`: fuente del HUD (Liberation Sans Narrow, con su licencia).
+
+Los cambios hechos sobre ficheros del proyecto base están marcados en el código con el comentario `[CAMBIO TANQUES]`, y los ficheros nuevos lo llevan en la descripción de su clase.
