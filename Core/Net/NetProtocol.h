@@ -24,6 +24,8 @@ namespace Engine
     //   DestroyActor  (TCP, S->C)  NetId:u32
     //   ServerMove    (UDP, C->S)  Sequence:u32, X:float, Y:float
     //   WorldState    (UDP, S->C)  Count:u16, Count x { NetId:u32, X:float, Y:float }
+	//   Fire		   (TCP, C->S)
+	//   PlayerFired   (TCP, S->C)  PlayerId:u32
     //
     // Cada tipo de transporte "enmarca" distinto:
     //   TCP es un FLUJO de bytes sin fronteras (dos send() pueden llegar pegados, o uno partido),
@@ -37,7 +39,9 @@ namespace Engine
         SpawnActor,
         DestroyActor,
         ServerMove,
-        WorldState
+        WorldState,
+        Fire,
+        PlayerFired
     };
 
     // Puerto por defecto del servidor (se usa tanto para TCP como para UDP).

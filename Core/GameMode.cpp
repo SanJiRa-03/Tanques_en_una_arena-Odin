@@ -52,6 +52,14 @@ namespace Engine
             Writer.WriteU32(NetId);
             return Writer.Take();
         }
+
+		ByteBuffer MakePlayerFiredMessage(std::uint32_t PlayerId)
+		{
+			NetWriter Writer;
+			Writer.WriteU8(static_cast<std::uint8_t>(NetMessageType::PlayerFired));
+			Writer.WriteU32(PlayerId);
+			return Writer.Take();
+		}
 #endif
     }
 
@@ -72,8 +80,27 @@ namespace Engine
         case NetEventType::Disconnected:
             OnClientDisconnected(Event.ConnectionId);
             break;
+        case NetEventType::MessageReceived: 
+        {
+            NetReader Reader(Event.Payload);
+			std::uint8_t MessageType = 0;
+            if (!Reader.ReadU8(MessageType))
+            {
+				//Si no se pudo leer el tipo de mensaje, lo ignoramos.
+                break;
+            }
+            if (MessageType == static_cast<std::uint8_t>(NetMessageType::Fire))
+            {
+                std::printf("[Server] Jugador %u dispara un proyectil\n", static_cast<unsigned>(Event.ConnectionId));
+                
+                Driver.SendReliable(AllConnections, MakePlayerFiredMessage(Event.ConnectionId));
+            }
+            
+            break;
+        }
+        
         default:
-            break; // El servidor no recibe mas mensajes fiables de momento.
+            break; // El servidor no recibe mas mensajes fiables de momento (A excepción del Fire añadido).
         }
 #endif
 
@@ -109,6 +136,10 @@ namespace Engine
             else if (MessageType == static_cast<std::uint8_t>(NetMessageType::DestroyActor))
             {
                 OnDestroyActor(Reader);
+            }
+            else if (MessageType == static_cast<std::uint8_t>(NetMessageType::PlayerFired))
+            {
+                OnPlayerFired(Reader);
             }
             break;
         }
@@ -181,7 +212,7 @@ namespace Engine
         Vector2 Position;
         if (!Reader.ReadU32(NetId) || !Reader.ReadFloat(Position.X) || !Reader.ReadFloat(Position.Y))
         {
-            return;
+            return; //Si falla algo, lo ignoro.
         }
 
         // Idempotente: si ya existe, se ignora. Defensa tipica en red: un mensaje que puede
@@ -195,7 +226,7 @@ namespace Engine
         {
             // Mi personaje. AutonomousProxy: lo muevo YO (PlayerController) y el servidor se limita a seguirme.
             Character* LocalCharacter = SpawnCharacter(NetId, Position, NetRole::AutonomousProxy);
-            GameScene.GetRoot().AddChild(std::make_unique<PlayerController>(*LocalCharacter, PlayerSpeed));
+            GameScene.GetRoot().AddChild(std::make_unique<PlayerController>(*LocalCharacter, PlayerSpeed, Driver));
         }
         else
         {
@@ -223,6 +254,17 @@ namespace Engine
 
         DestroyCharacter(NetId);
         std::printf("[Client] Destruido el actor %u\n", static_cast<unsigned>(NetId));
+    }
+
+    void GameMode::OnPlayerFired(NetReader& Reader)
+    {
+        std::uint32_t PlayerId = 0;
+        if (!Reader.ReadU32(PlayerId))
+        {
+            return;
+        }
+        
+        std::printf("[Client] El jugador %u ha disparado un proyectil\n", static_cast<unsigned>(PlayerId));
     }
 #endif
 

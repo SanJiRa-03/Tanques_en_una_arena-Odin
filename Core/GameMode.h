@@ -57,6 +57,7 @@ namespace Engine
         void OnWelcome(NetReader& Reader);
         void OnSpawnActor(NetReader& Reader);
         void OnDestroyActor(NetReader& Reader);
+        void OnPlayerFired(NetReader& Reader);
 #endif
 
         // Crea un Character, lo cuelga de la escena y lo registra para replicarse.

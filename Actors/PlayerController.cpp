@@ -1,15 +1,19 @@
 #include "Actors/PlayerController.h"
 #include "Actors/Character.h"
 #include "Core/InputManager.h"
+#include "Core/Net/NetDriver.h"
+#include "Core/Net/NetBuffer.h"
+#include "Core/Net/NetProtocol.h"
 
 namespace Engine
 {
     // Las referencias miembro (ControlledCharacter) deben inicializarse en la lista de
     // inicializacion. La clase base Actor se construye primero, con el nombre fijo "PlayerController".
-    PlayerController::PlayerController(Character& InCharacter, float InSpeed)
+    PlayerController::PlayerController(Character& InCharacter, float InSpeed, NetDriver& InNetDriver)
         : Actor("PlayerController")
         , ControlledCharacter(InCharacter)
         , Speed(InSpeed)
+        , Driver(InNetDriver)
     {
     }
 
@@ -39,6 +43,13 @@ namespace Engine
         if (Input.IsKeyHeld(sf::Keyboard::Key::D) || Input.IsKeyHeld(sf::Keyboard::Key::Right))
         {
             Direction.X += 1.0f;
+        }
+        if (Input.IsKeyJustPressed(sf::Keyboard::Key::Space))
+        {
+            //Enviamos el mensaje de ¡Fire!:
+            NetWriter Writer;
+            Writer.WriteU8(static_cast<std::uint8_t>(NetMessageType::Fire));            
+            Driver.SendReliable(AllConnections, Writer.Take());
         }
 
         // desplazamiento = direccion * velocidad * tiempo del frame (asi no depende de los FPS).
