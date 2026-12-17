@@ -151,6 +151,13 @@ namespace Engine
         EventHandler = std::move(InHandler);
     }
 
+#ifdef SERVER
+    void NetDriver::SetMoveValidator(MoveValidator InValidator)
+    {
+        ServerMoveValidator = std::move(InValidator);
+    }
+#endif
+
     // =========================================================================================
     //  HILO PRINCIPAL: los dos extremos del frame de red
     // =========================================================================================
@@ -353,7 +360,15 @@ namespace Engine
         }
         LastSequence = Sequence;
 
-        Found->second->GetTransform().SetPosition({ X, Y });
+        // [CAMBIO TANQUES] El servidor es la AUTORIDAD: antes de aplicar la posicion, se la
+        // pasamos al validador (el GameMode), que puede rechazarla o corregirla.
+        Vector2 Accepted{ X, Y };
+        if (ServerMoveValidator && !ServerMoveValidator(ConnectionId, Vector2{ X, Y }, Accepted))
+        {
+            return;
+        }
+
+        Found->second->GetTransform().SetPosition(Accepted);
     }
 #endif
 

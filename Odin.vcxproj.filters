@@ -16,7 +16,11 @@
     <Filter Include="Components">
       <UniqueIdentifier>{BF94313D-101E-4E46-9B4D-C8936DE879B9}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game">
+      <UniqueIdentifier>{7C2E9A41-5B3D-4E8F-A1C6-3D9B0F2E8A57}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
+
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Core\Kernel.cpp">
@@ -82,10 +86,50 @@
     <ClCompile Include="Actors\PlayerController.cpp">
       <Filter>Actors</Filter>
     </ClCompile>
-    <ClCompile Include="Actors\Proyectiles.cpp">
+    <ClCompile Include="Core\Collision.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Components\ColliderComponent.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="Components\HealthComponent.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="Components\ProjectileMovementComponent.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="Components\ReplicatedMovementComponent.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="Actors\Arena.cpp">
+      <Filter>Actors</Filter>
+    </ClCompile>
+    <ClCompile Include="Actors\Wall.cpp">
+      <Filter>Actors</Filter>
+    </ClCompile>
+    <ClCompile Include="Actors\Tank.cpp">
+      <Filter>Actors</Filter>
+    </ClCompile>
+    <ClCompile Include="Actors\TankTurret.cpp">
+      <Filter>Actors</Filter>
+    </ClCompile>
+    <ClCompile Include="Actors\HealthBar.cpp">
+      <Filter>Actors</Filter>
+    </ClCompile>
+    <ClCompile Include="Actors\Crown.cpp">
+      <Filter>Actors</Filter>
+    </ClCompile>
+    <ClCompile Include="Actors\Projectile.cpp">
+      <Filter>Actors</Filter>
+    </ClCompile>
+    <ClCompile Include="Components\TextRenderComponent.cpp">
+      <Filter>Components</Filter>
+    </ClCompile>
+    <ClCompile Include="Actors\Hud.cpp">
       <Filter>Actors</Filter>
     </ClCompile>
   </ItemGroup>
+
   <ItemGroup>
     <ClInclude Include="Core\Kernel.h">
       <Filter>Core</Filter>
@@ -168,8 +212,50 @@
     <ClInclude Include="Actors\PlayerController.h">
       <Filter>Actors</Filter>
     </ClInclude>
-    <ClInclude Include="Actors\Proyectiles.h">
+    <ClInclude Include="Core\Collision.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Components\ColliderComponent.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Components\HealthComponent.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Components\ProjectileMovementComponent.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Components\ReplicatedMovementComponent.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Actors\Arena.h">
       <Filter>Actors</Filter>
+    </ClInclude>
+    <ClInclude Include="Actors\Wall.h">
+      <Filter>Actors</Filter>
+    </ClInclude>
+    <ClInclude Include="Actors\Tank.h">
+      <Filter>Actors</Filter>
+    </ClInclude>
+    <ClInclude Include="Actors\TankTurret.h">
+      <Filter>Actors</Filter>
+    </ClInclude>
+    <ClInclude Include="Actors\HealthBar.h">
+      <Filter>Actors</Filter>
+    </ClInclude>
+    <ClInclude Include="Actors\Crown.h">
+      <Filter>Actors</Filter>
+    </ClInclude>
+    <ClInclude Include="Actors\Projectile.h">
+      <Filter>Actors</Filter>
+    </ClInclude>
+    <ClInclude Include="Components\TextRenderComponent.h">
+      <Filter>Components</Filter>
+    </ClInclude>
+    <ClInclude Include="Actors\Hud.h">
+      <Filter>Actors</Filter>
+    </ClInclude>
+    <ClInclude Include="Game\GameRules.h">
+      <Filter>Game</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

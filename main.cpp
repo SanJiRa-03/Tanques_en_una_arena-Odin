@@ -2,12 +2,9 @@
 // #include <...> (angulares) = libreria estandar o librerias externas (SFML...).
 #include "Core/Kernel.h"
 #include "Core/Net/NetProtocol.h"
-#include "Actors/Cube.h"
-#include "Actors/Proyectiles.h"
 
 #include <cstdio>
 #include <cstdlib> // std::atoi
-#include <memory>  // std::unique_ptr y std::make_unique
 #include <string>
 
 // main puede recibir los argumentos de la linea de comandos:
@@ -22,31 +19,16 @@ int main(int argc, char** argv)
     // programa de consola (headless) y no necesita ni titulo ni tamano.
 #ifdef SERVER
     Engine::Kernel GameKernel;
-    std::printf("Odin Server (Ctrl+C para cerrar)\n");
+    std::printf("Tanques Rebote - Servidor (Ctrl+C para cerrar)\n");
 #endif
 #ifdef CLIENT
-    Engine::Kernel GameKernel("Odin - CLIENT", 800, 600);
+    Engine::Kernel GameKernel("Tanques Rebote: El Rey de la Arena", 800, 600);
 #endif
 
-    // Escenario compartido: un cubo fijo. Se crea igual en servidor y clientes (es un actor NO
-    // replicado: nadie lo mueve, asi que cada maquina lo crea por su cuenta). El servidor lo
-    // mantiene aunque no lo dibuje: sera util cuando haya colisiones.
-    // make_unique crea el Cube en el heap y devuelve un unique_ptr
-    std::unique_ptr<Engine::Cube> CubeActor = std::make_unique<Engine::Cube>("Cube1", 100.0f, sf::Color::Red);
-
-    // "->" accede a un miembro a traves de un puntero (equivale a (*CubeActor).GetTransform()).
-    CubeActor->GetTransform().SetPosition({ 400.0f, 250.0f });
-
-    // Un unique_ptr no se puede copiar (solo puede haber un dueño): std::move TRANSFIERE la
-    // propiedad al arbol de escena.
-    GameKernel.GetScene().GetRoot().AddChild(std::move(CubeActor));
-
-    // Los jugadores (Character) NO se crean aqui: los crea el GameMode cuando alguien se conecta.
-
-    //Creamos el proyectil:
-    std::unique_ptr<Engine::Proyectiles> ProyectilActor = std::make_unique<Engine::Proyectiles>(Engine::Vector2 {1.0f,0.0f}, 100.f);
-    ProyectilActor->GetTransform().SetPosition({50.0f, 300.0f});
-    GameKernel.GetScene().GetRoot().AddChild(std::move(ProyectilActor));
+    // [CAMBIO TANQUES] Ya no se crea aqui el cubo de prueba: el escenario (la Arena con sus
+    // paredes) lo monta el GameMode al construirse, igual en servidor y clientes. Los tanques
+    // tampoco se crean aqui: los crea el GameMode cuando alguien se conecta. Asi main.cpp se
+    // limita a arrancar.
 
 #ifdef SERVER
     const std::uint16_t Port = (argc > 1) ? static_cast<std::uint16_t>(std::atoi(argv[1])) : Engine::DefaultServerPort;

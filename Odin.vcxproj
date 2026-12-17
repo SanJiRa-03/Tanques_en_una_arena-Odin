@@ -121,8 +121,6 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="Actors\PlayerController.cpp" />
-    <ClCompile Include="Actors\Proyectiles.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="Core\Kernel.cpp" />
     <ClCompile Include="Core\GameTime.cpp" />
@@ -144,9 +142,23 @@
     <ClCompile Include="Components\CircleRenderComponent.cpp" />
     <ClCompile Include="Actors\Cube.cpp" />
     <ClCompile Include="Actors\Character.cpp" />
+    <ClCompile Include="Actors\PlayerController.cpp" />
+    <ClCompile Include="Core\Collision.cpp" />
+    <ClCompile Include="Components\ColliderComponent.cpp" />
+    <ClCompile Include="Components\HealthComponent.cpp" />
+    <ClCompile Include="Components\ProjectileMovementComponent.cpp" />
+    <ClCompile Include="Components\ReplicatedMovementComponent.cpp" />
+    <ClCompile Include="Actors\Arena.cpp" />
+    <ClCompile Include="Actors\Wall.cpp" />
+    <ClCompile Include="Actors\Tank.cpp" />
+    <ClCompile Include="Actors\TankTurret.cpp" />
+    <ClCompile Include="Actors\HealthBar.cpp" />
+    <ClCompile Include="Actors\Crown.cpp" />
+    <ClCompile Include="Actors\Projectile.cpp" />
+    <ClCompile Include="Components\TextRenderComponent.cpp" />
+    <ClCompile Include="Actors\Hud.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Actors\Proyectiles.h" />
     <ClInclude Include="Core\Kernel.h" />
     <ClInclude Include="Core\GameTime.h" />
     <ClInclude Include="Core\GameMode.h" />
@@ -174,6 +186,21 @@
     <ClInclude Include="Actors\Cube.h" />
     <ClInclude Include="Actors\Character.h" />
     <ClInclude Include="Actors\PlayerController.h" />
+    <ClInclude Include="Core\Collision.h" />
+    <ClInclude Include="Components\ColliderComponent.h" />
+    <ClInclude Include="Components\HealthComponent.h" />
+    <ClInclude Include="Components\ProjectileMovementComponent.h" />
+    <ClInclude Include="Components\ReplicatedMovementComponent.h" />
+    <ClInclude Include="Actors\Arena.h" />
+    <ClInclude Include="Actors\Wall.h" />
+    <ClInclude Include="Actors\Tank.h" />
+    <ClInclude Include="Actors\TankTurret.h" />
+    <ClInclude Include="Actors\HealthBar.h" />
+    <ClInclude Include="Actors\Crown.h" />
+    <ClInclude Include="Actors\Projectile.h" />
+    <ClInclude Include="Components\TextRenderComponent.h" />
+    <ClInclude Include="Actors\Hud.h" />
+    <ClInclude Include="Game\GameRules.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets" />

@@ -1,0 +1,4 @@
+Fuente del HUD: Liberation Sans Narrow Bold (sin modificar).
+Copyright (c) 2007-2011 Red Hat, Inc. Licencia: GNU GPL v2 con "Font exception".
+Se distribuye sin modificar junto al juego solo para dibujar el texto en pantalla.
+Origen: https://github.com/liberationfonts/liberation-sans-narrow

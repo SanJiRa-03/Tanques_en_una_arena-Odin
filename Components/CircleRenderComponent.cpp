@@ -22,4 +22,9 @@ namespace Engine
 
         Window.draw(Shape);
     }
+
+    void CircleRenderComponent::SetFillColor(const sf::Color& NewColor)
+    {
+        Shape.setFillColor(NewColor);
+    }
 }

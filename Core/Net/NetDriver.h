@@ -23,6 +23,7 @@ namespace Engine
     // NetReader solo por REFERENCIA en parametros. No hace falta conocer sus definiciones aqui.
     class Actor;
     class NetReader;
+    struct Vector2;
 
     // ===========================================================================================
     // NetDriver: el "gestor de red" del motor (equivale, muy simplificado, a UNetDriver de Unreal).
@@ -61,6 +62,12 @@ namespace Engine
         // invocable" con esa firma (lambda, funcion, metodo...).
         using NetEventHandler = std::function<void(const NetEvent&)>;
 
+        // [CAMBIO TANQUES] Quien decide si un ServerMove (la posicion que manda un cliente) es
+        // aceptable. Recibe el jugador y la posicion pedida, y devuelve false para descartarla o
+        // true con la posicion ACEPTADA (quizas corregida) en OutAccepted. El NetDriver solo
+        // transporta: las reglas (velocidad maxima, paredes, si esta vivo) son del GameMode.
+        using MoveValidator = std::function<bool(std::uint32_t PlayerId, const Vector2& Requested, Vector2& OutAccepted)>;
+
         NetDriver();
 
         // Para los hilos y cierra los sockets. Definido en el .cpp.
@@ -90,6 +97,9 @@ namespace Engine
         bool IsRunning() const;
 
         void SetEventHandler(NetEventHandler InHandler);
+#ifdef SERVER
+        void SetMoveValidator(MoveValidator InValidator); // [CAMBIO TANQUES]
+#endif
 
         // --- Llamadas del hilo principal, una por frame -----------------------------------
 
@@ -161,6 +171,9 @@ namespace Engine
         bool bRunning = false;
         bool bSocketSubsystemInitialized = false;
         NetEventHandler EventHandler;
+#ifdef SERVER
+        MoveValidator ServerMoveValidator; // [CAMBIO TANQUES] Vacio = se acepta todo (como antes).
+#endif
 
         // Sockets. Los usan LOS DOS hilos de red a la vez (uno lee, otro escribe); Winsock lo permite.
         UdpSocket Udp;

@@ -24,8 +24,22 @@ namespace Engine
     //   DestroyActor  (TCP, S->C)  NetId:u32
     //   ServerMove    (UDP, C->S)  Sequence:u32, X:float, Y:float
     //   WorldState    (UDP, S->C)  Count:u16, Count x { NetId:u32, X:float, Y:float }
-	//   Fire		   (TCP, C->S)
-	//   PlayerFired   (TCP, S->C)  PlayerId:u32
+    //
+    // [CAMBIO TANQUES] Mensajes del juego (8). Todos por TCP: son EVENTOS que ocurren pocas veces y
+    // NO pueden perderse (si se perdiera un "has perdido vida" o un "nuevo rey", ese cliente
+    // veria una partida distinta para siempre). Lo que se repite constantemente (posiciones de
+    // tanques Y de balas) sigue yendo por UDP dentro de WorldState.
+    //
+    //   Fire            (TCP, C->S)  DirX:float, DirY:float          "quiero disparar hacia aqui"
+    //   SpawnProjectile (TCP, S->C)  NetId:u32, OwnerId:u32, X:float, Y:float
+    //   HealthChanged   (TCP, S->C)  PlayerId:u32, Health:u8
+    //   ScoreChanged    (TCP, S->C)  PlayerId:u32, Score:u16
+    //   KingChanged     (TCP, S->C)  KingId:u32   (0 = no hay rey)
+    //   PlayerRespawn   (TCP, S->C)  PlayerId:u32, X:float, Y:float
+    //   MatchOver       (TCP, S->C)  WinnerId:u32
+    //   MatchRestart    (TCP, S->C)  (sin datos)                     "empieza la revancha"
+    //
+    // Para destruir una bala se reutiliza DestroyActor (lleva su NetId, que empieza en 1000).
     //
     // Cada tipo de transporte "enmarca" distinto:
     //   TCP es un FLUJO de bytes sin fronteras (dos send() pueden llegar pegados, o uno partido),
@@ -40,8 +54,16 @@ namespace Engine
         DestroyActor,
         ServerMove,
         WorldState,
+
+        // [CAMBIO TANQUES] Se anaden al FINAL para no cambiar los numeros de los existentes.
         Fire,
-        PlayerFired
+        SpawnProjectile,
+        HealthChanged,
+        ScoreChanged,
+        KingChanged,
+        PlayerRespawn,
+        MatchOver,
+        MatchRestart
     };
 
     // Puerto por defecto del servidor (se usa tanto para TCP como para UDP).

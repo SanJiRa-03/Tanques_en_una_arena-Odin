@@ -184,6 +184,13 @@ namespace Engine
     void Kernel::Tick(float DeltaTime)
     {
         MainScene.Tick(DeltaTime);
+
+#ifdef SERVER
+        // [CAMBIO TANQUES] Reglas de la partida (impactos, reapariciones...). Van DESPUES del
+        // recorrido del arbol: asi el GameMode puede crear y destruir actores (balas) sin
+        // modificar el vector de hijos mientras se esta recorriendo.
+        Mode->Tick(DeltaTime);
+#endif
     }
 
     Scene& Kernel::GetScene()
